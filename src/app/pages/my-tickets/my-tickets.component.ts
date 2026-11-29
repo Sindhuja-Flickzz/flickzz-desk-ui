@@ -44,6 +44,10 @@ export class MyTicketsComponent implements OnInit {
   templateFields: any[] = [];
   selectedTemplateFieldIds: string[] = [];
   columnMenuOpen = false;
+  private workItemCategoriesLoaded = false;
+  private initialRitmDataLoaded = false;
+  private initialWorkItemSelectionApplied = false;
+  private workItemSelectionChanged = false;
 
   constructor(
     private ritmService: RitmService,
@@ -115,6 +119,7 @@ export class MyTicketsComponent implements OnInit {
   }
 
   clearFilters(): void {
+    this.workItemSelectionChanged = true;
     this.filterText = '';
     this.filterStatus = '';
     this.filterWorkItemCode = '';
@@ -148,6 +153,7 @@ export class MyTicketsComponent implements OnInit {
   }
 
   selectWorkItemCode(code: string): void {
+    this.workItemSelectionChanged = true;
     this.filterWorkItemCode = code;
     const selectedWorkItem = this.serviceRequestWorkItems.find(item => item.code.trim() === code);
     this.selectedWorkItemId = selectedWorkItem?.itemId ?? null;
@@ -193,11 +199,15 @@ export class MyTicketsComponent implements OnInit {
         this.ritmList = this.normalizeList(items);
         this.totalRecords = this.ritmList.length;
         this.currentPage = 0;
+        this.initialRitmDataLoaded = true;
+        this.selectInitialWorkItem();
       },
       error: () => {
         this.ritmList = [];
         this.totalRecords = 0;
         this.currentPage = 0;
+        this.initialRitmDataLoaded = true;
+        this.selectInitialWorkItem();
       }
     });
   }
@@ -226,22 +236,47 @@ export class MyTicketsComponent implements OnInit {
     this.variantService.getWorkItemList(String(this.orgId || 0)).subscribe({
       next: response => {
         this.workItemsLoading = false;
+        this.workItemCategoriesLoaded = true;
         const workItems = response?.attributes ?? response;
         if (!Array.isArray(workItems)) {
           this.workItemsError = 'Failed to load work item categories.';
+          this.selectInitialWorkItem();
           return;
         }
 
         this.serviceRequestWorkItems = workItems
           .filter((item: WorkItem) => Boolean(item?.code?.trim()))
           .sort((a: WorkItem, b: WorkItem) => a.code.trim().localeCompare(b.code.trim()));
+        this.selectInitialWorkItem();
       },
       error: err => {
         this.workItemsLoading = false;
+        this.workItemCategoriesLoaded = true;
         console.error('Load ticket work item categories error', err);
         this.workItemsError = err.error?.description || err.error?.message || 'Failed to load work item categories.';
+        this.selectInitialWorkItem();
       }
     });
+  }
+
+  private selectInitialWorkItem(): void {
+    if (!this.workItemCategoriesLoaded || !this.initialRitmDataLoaded || this.initialWorkItemSelectionApplied) {
+      return;
+    }
+
+    this.initialWorkItemSelectionApplied = true;
+    if (this.workItemSelectionChanged) {
+      return;
+    }
+
+    const firstRelatedTicket = this.ritmList.find(ticket => {
+      const code = this.getWorkItemCode(ticket);
+      return this.serviceRequestWorkItems.some(workItem => workItem.code.trim() === code);
+    });
+    const code = this.getWorkItemCode(firstRelatedTicket);
+    if (code) {
+      this.selectWorkItemCode(code);
+    }
   }
 
   private loadTemplateFields(workItemId: number): void {
