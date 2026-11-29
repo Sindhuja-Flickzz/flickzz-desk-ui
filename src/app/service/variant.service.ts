@@ -20,6 +20,10 @@ export class VariantService {
     return this.http.get(`${this.baseUrl}/settings/work/item/list/${orgId}`);
   }
 
+  getChildWorkItem(workItemId: number | string, orgId: string): Observable<any> {
+    return this.http.get(`${this.baseUrl}/settings/work/item/child/${workItemId}/${orgId}`);
+  }
+
   createWorkItem(request: WorkItemCreateRequest): Observable<any> {
     return this.http.post(`${this.baseUrl}/settings/work/item/create`, request);
   }

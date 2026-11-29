@@ -43,6 +43,7 @@ export class RitmSubtaskComponent implements OnInit, OnDestroy {
   private requestTypesLoadFailed = false;
   subCategories: CategorySubCategory[] = [];
   templates: any[] = [];
+  childWorkItem: WorkItem | null = null;
   expandedTemplates: Record<string, boolean> = {};
   attachmentFiles: File[] = [];
   loading = true;
@@ -106,17 +107,20 @@ export class RitmSubtaskComponent implements OnInit, OnDestroy {
     this.parentRitmId = this.route.snapshot.queryParamMap.get('ritmId') || '';
     this.subtaskId = this.route.snapshot.queryParamMap.get('subtaskId') || '';
     this.isEditMode = !!this.subtaskId;
-    if (this.isEditMode) {
-      this.loadSubtaskStatuses();
-      this.loadSubtaskApprovalWorkflow();
-    }
     const navigationState = this.router.getCurrentNavigation()?.extras?.state as {
       ritmData?: any;
       parentRitmData?: any;
+      childWorkItem?: WorkItem;
     } | undefined;
     this.existingSubtask = this.isEditMode
       ? navigationState?.ritmData || history.state?.ritmData || null
       : null;
+    this.childWorkItem = this.normalizeWorkItem(
+      navigationState?.childWorkItem
+        || history.state?.childWorkItem
+        || this.existingSubtask?.workItem
+        || this.existingSubtask
+    );
     this.parentRitm = this.isEditMode
       ? navigationState?.parentRitmData || history.state?.parentRitmData || null
       : navigationState?.ritmData || history.state?.ritmData || null;
@@ -126,6 +130,11 @@ export class RitmSubtaskComponent implements OnInit, OnDestroy {
         ?? this.existingSubtask?.parentRitm?.ritmId
         ?? this.existingSubtask?.parentRitm?.ticketId
         ?? '');
+
+    if (this.isEditMode) {
+      this.loadSubtaskStatuses();
+      this.loadSubtaskApprovalWorkflow();
+    }
 
     this.subtaskForm.get('assignedTo')?.valueChanges.subscribe(value => this.setAssignedToDetails(value));
     this.subtaskForm.get('category')?.valueChanges.subscribe(value => this.loadSubCategories(value));
@@ -294,7 +303,7 @@ export class RitmSubtaskComponent implements OnInit, OnDestroy {
 
   private loadRequestTypes(): void {
     this.requestTypesLoading = true;
-    this.requestTypeService.getRequestTypesByWorkItem('RITM_SUBTASK', this.orgId).subscribe({
+    this.requestTypeService.getRequestTypesByWorkItem(this.getWorkItemId(), this.orgId).subscribe({
       next: response => {
         this.requestTypes = this.normalizeArray(response?.attributes ?? response);
         this.requestTypesLoading = false;
@@ -321,7 +330,7 @@ export class RitmSubtaskComponent implements OnInit, OnDestroy {
     }
 
     this.statusLoading = true;
-    this.ritmService.getActiveStatuses(this.orgId, 'RITM_SUBTASK').subscribe({
+    this.ritmService.getActiveStatuses(this.orgId, this.getWorkItemId()).subscribe({
       next: response => {
         this.ritmStatuses = this.normalizeArray<any>(response?.attributes ?? response)
           .map(status => ({
@@ -349,39 +358,48 @@ export class RitmSubtaskComponent implements OnInit, OnDestroy {
     }
 
     this.workflowLoading = true;
+    const workItemId = Number(this.getWorkItemId());
+    if (Number.isInteger(workItemId) && workItemId > 0) {
+      this.loadApprovalWorkflow(workItemId);
+      return;
+    }
+
     this.variantService.getWorkItemList(this.orgId).subscribe({
       next: response => {
         const workItems = this.normalizeArray<WorkItem>(response?.attributes ?? response);
-        const workItem = workItems.find(item => item.code === 'RITM_SUBTASK');
+        const workItem = workItems.find(item => item.code === this.getWorkItemCode());
         if (!workItem) {
           this.workflowLoading = false;
           this.statusSetupFailed = true;
-          this.statusError = 'The RITM subtask work item is unavailable; status changes are disabled.';
+          this.statusError = 'The subtask work item is unavailable; status changes are disabled.';
           return;
         }
-
-        this.workflowService.getWorkflowsForWorkItem(workItem.itemId, this.orgId).subscribe({
-          next: workflowResponse => {
-            const result = (workflowResponse as any)?.attributes ?? workflowResponse;
-            const workflows = Array.isArray(result) ? result : result ? [result] : [];
-            this.approvalWorkflow = workflows.find(
-              (workflow: ApprovalWorkflow) => Number(workflow.workItemId) === Number(workItem.itemId)
-            ) ?? workflows[0] ?? null;
-            this.workflowLoading = false;
-          },
-          error: error => {
-            this.workflowLoading = false;
-            this.statusSetupFailed = true;
-            this.statusError = 'Unable to load subtask approval settings; status changes are disabled.';
-            console.error('Subtask approval workflow load error:', error);
-          }
-        });
+        this.loadApprovalWorkflow(workItem.itemId);
       },
       error: error => {
         this.workflowLoading = false;
         this.statusSetupFailed = true;
-        this.statusError = 'Unable to load the RITM subtask work item; status changes are disabled.';
+        this.statusError = 'Unable to load the subtask work item; status changes are disabled.';
         console.error('Subtask work-item load error:', error);
+      }
+    });
+  }
+
+  private loadApprovalWorkflow(workItemId: number): void {
+    this.workflowService.getWorkflowsForWorkItem(workItemId, this.orgId).subscribe({
+      next: workflowResponse => {
+        const result = (workflowResponse as any)?.attributes ?? workflowResponse;
+        const workflows = Array.isArray(result) ? result : result ? [result] : [];
+        this.approvalWorkflow = workflows.find(
+          (workflow: ApprovalWorkflow) => Number(workflow.workItemId) === workItemId
+        ) ?? workflows[0] ?? null;
+        this.workflowLoading = false;
+      },
+      error: error => {
+        this.workflowLoading = false;
+        this.statusSetupFailed = true;
+        this.statusError = 'Unable to load subtask approval settings; status changes are disabled.';
+        console.error('Subtask approval workflow load error:', error);
       }
     });
   }
@@ -445,7 +463,7 @@ export class RitmSubtaskComponent implements OnInit, OnDestroy {
       ticketId: Number(this.subtaskId),
       statusId,
       remarks,
-      workItemId: this.approvalWorkflow?.workItemId ?? 0,
+      workItemId: this.approvalWorkflow?.workItemId ?? (Number(this.getWorkItemId()) || 0),
       updatedBy: Number(localStorage.getItem('userId') || 0),
       isUpdaterAdmin: localStorage.getItem('userRole')?.toLowerCase() === USER_ROLES.ADMIN.toLowerCase(),
       orgId: Number(this.orgId)
@@ -548,7 +566,7 @@ export class RitmSubtaskComponent implements OnInit, OnDestroy {
   }
 
   private fetchTemplates(): void {
-    this.variantService.getRitmTemplateDetails(this.orgId, 'RITM_SUBTASK').subscribe({
+    this.variantService.getRitmTemplateDetails(this.orgId, this.getWorkItemId()).subscribe({
       next: response => {
         this.templates = this.normalizeArray<any>(response?.attributes ?? response).map(template => ({
           ...template,
@@ -571,7 +589,7 @@ export class RitmSubtaskComponent implements OnInit, OnDestroy {
   }
 
   private generateSubtaskNumber(): void {
-    this.ritmService.getRequestNumber('RITM_SUBTASK', this.orgId).subscribe({
+    this.ritmService.getRequestNumber(this.getWorkItemId(), this.orgId).subscribe({
       next: response => this.subtaskForm.get('ritmSubtaskNumber')?.setValue(response?.attributes ?? response),
       error: error => {
         this.submitError = 'Unable to generate RITM subtask number.';
@@ -863,7 +881,8 @@ export class RitmSubtaskComponent implements OnInit, OnDestroy {
       ritmSubtaskNumber: values.ritmSubtaskNumber,
       parentRitmId: Number(this.parentRitmId),
       ritmId: Number(this.parentRitmId),
-      requestType: 'RITM_SUBTASK',
+      workItemId: Number(this.getWorkItemId()),
+      requestType: this.getWorkItemCode(),
       requestTypeId: Number(values.requestTypeId),
       categoryId: Number(values.category),
       subCategoryId: Number(values.subCategory),
@@ -930,5 +949,36 @@ export class RitmSubtaskComponent implements OnInit, OnDestroy {
       return value.items;
     }
     return value && typeof value === 'object' ? Object.values(value) as T[] : [];
+  }
+
+  getWorkItemLabel(): string {
+    return this.childWorkItem?.label || this.childWorkItem?.description || this.getWorkItemCode();
+  }
+
+  private getWorkItemId(): string {
+    const workItemId = this.childWorkItem?.itemId
+      ?? this.existingSubtask?.workItemId
+      ?? this.existingSubtask?.workItem?.itemId
+      ?? this.existingSubtask?.workItem?.workItemId;
+    return workItemId == null || workItemId === '' ? 'RITM_SUBTASK' : String(workItemId);
+  }
+
+  private getWorkItemCode(): string {
+    return this.childWorkItem?.code
+      ?? this.existingSubtask?.workItemCode
+      ?? this.existingSubtask?.workItem?.code
+      ?? 'RITM_SUBTASK';
+  }
+
+  private normalizeWorkItem(value: any): WorkItem | null {
+    const item = value?.attributes ?? value?.data ?? value;
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      return null;
+    }
+    const itemId = Number(item.itemId ?? item.workItemId);
+    if (!Number.isInteger(itemId) || itemId <= 0) {
+      return null;
+    }
+    return { ...item, itemId } as WorkItem;
   }
 }

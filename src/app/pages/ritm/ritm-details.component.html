@@ -439,8 +439,11 @@
       <div class="section-header catalog-task-header">
         <span class="section-header-icon">▣</span>
         <span>Catalog Tasks</span>
-        <button *ngIf="ritmId" type="button" class="primary-action" (click)="createRitmSubtask()">Create RITM Subtask</button>
+        <button *ngIf="ritmId" type="button" class="primary-action" (click)="createRitmSubtask()" [disabled]="creatingSubtask">
+          {{ creatingSubtask ? 'Loading...' : 'Create Subtask' }}
+        </button>
       </div>
+      <div *ngIf="subtaskCreationError" class="reference-error">{{ subtaskCreationError }}</div>
       <div class="catalog-task-list" *ngIf="getCatalogTasks().length; else noCatalogTasks">
         <article class="catalog-task-row" *ngFor="let task of getCatalogTasks()">
           <strong>{{ task.title || task.taskName || task.catalogTaskName || 'Catalog Task' }}</strong>
@@ -453,7 +456,7 @@
       </div>
       <ng-template #noCatalogTasks>
         <div *ngIf="!referencedTicketsLoading && !referencedTicketsError && !referencedTickets.length"
-          class="empty-state small">No catalog tasks are linked to this RITM.</div>
+          class="empty-state small">No catalog tasks are linked to this {{ workItemCode || 'Subtask' }}.</div>
       </ng-template>
       <div class="catalog-task-references">
         <div *ngIf="referencedTicketsLoading" class="small-loading">Loading referenced tickets...</div>

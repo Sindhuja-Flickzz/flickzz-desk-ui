@@ -5,7 +5,7 @@
         <mat-icon>chevron_left</mat-icon>
       </button>
       <div class="page-title-group">
-        <h1>{{ isEditMode ? 'Edit RITM Subtask' : 'Create RITM Subtask' }}</h1>
+        <h1>{{ isEditMode ? 'Edit ' : 'Create ' }}{{ getWorkItemLabel() }}</h1>
         <p class="page-subtitle">{{ isEditMode ? 'Update subtask details' : 'Create a subtask for ' + (parentRitm?.ticketNumber || parentRitm?.ritmNumber || 'the selected RITM') }}</p>
       </div>
     </div>
@@ -216,7 +216,7 @@
       <div class="form-actions">
         <button mat-flat-button color="primary" type="submit"
           [disabled]="submitting || loading || !!submitSuccess || (!isEditMode && (requestTypesLoading || !requestTypes.length || templatesLoading || !hasAvailableTemplate))">
-          {{ submitting ? (isEditMode ? 'Updating...' : 'Creating...') : (isEditMode ? 'Update RITM Subtask' : 'Create RITM Subtask') }}
+          {{ submitting ? (isEditMode ? 'Updating...' : 'Creating...') : (isEditMode ? 'Update ' : 'Create ') + getWorkItemLabel() }}
         </button>
         <button mat-stroked-button type="button" (click)="onCancel()" [disabled]="submitting">Cancel</button>
       </div>

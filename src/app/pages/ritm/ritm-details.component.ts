@@ -14,6 +14,7 @@ import { VariantService } from '../../service/variant.service';
 import { EffortTypeService } from '../../service/effort-type.service';
 import { EffortType } from '../../models/effort-type.model';
 import { EffortSummary, EffortSummaryResponse } from '../../models/effort-summary.model';
+import { WorkItem } from '../../models/variant.model';
 import { USER_ROLES } from '../../data/app_constants';
 import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog/confirmation-dialog.component';
 import { PreviousPageDirective } from '../../shared/previous-page.directive';
@@ -94,6 +95,8 @@ export class RitmDetailsComponent implements OnInit {
   editingEffortId: number | null = null;
   isSavingEffort = false;
   deletingEffortId: number | null = null;
+  creatingSubtask = false;
+  subtaskCreationError = '';
 
   constructor(
     private route: ActivatedRoute,
@@ -1858,17 +1861,39 @@ export class RitmDetailsComponent implements OnInit {
   }
 
   createRitmSubtask(): void {
-    if (!this.ritmId) {
+    const parentWorkItemId = Number(this.workItemId);
+    if (!this.ritmId || !Number.isInteger(parentWorkItemId) || parentWorkItemId <= 0 || !this.orgId) {
+      this.subtaskCreationError = 'Unable to identify the parent work item or organization.';
       return;
     }
-    this.router.navigate(['/ritm-subtask'], {
-      queryParams: {
-        ritmId: this.ritmId,
-        agentId: this.agentId,
-        requestType: this.requestType,
-        from: this.route.snapshot.queryParamMap.get('from') || ''
+    this.creatingSubtask = true;
+    this.subtaskCreationError = '';
+    this.variantService.getChildWorkItem(parentWorkItemId, this.orgId).pipe(
+      finalize(() => this.creatingSubtask = false)
+    ).subscribe({
+      next: response => {
+        const result = response?.attributes ?? response?.data ?? response;
+        const child = Array.isArray(result) ? result[0] : result;
+        const childId = Number(child?.itemId ?? child?.workItemId ?? child?.id);
+        if (!child || !Number.isInteger(childId) || childId <= 0) {
+          this.subtaskCreationError = 'No child work item is configured for this ' + (this.workItemCode || 'work item') + '.';
+          return;
+        }
+        const childWorkItem = { ...child, itemId: childId } as WorkItem;
+        this.router.navigate(['/ritm-subtask'], {
+          queryParams: {
+            ritmId: this.ritmId,
+            agentId: this.agentId,
+            requestType: this.requestType,
+            from: this.route.snapshot.queryParamMap.get('from') || ''
+          },
+          state: { ritmData: this.ritm, childWorkItem }
+        });
       },
-      state: { ritmData: this.ritm }
+      error: error => {
+        this.subtaskCreationError = 'Unable to load the child work item for this ' + (this.workItemCode || 'work item') + '.';
+        console.error('Child work-item load error:', error);
+      }
     });
   }
 
