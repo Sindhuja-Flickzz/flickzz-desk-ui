@@ -2,6 +2,7 @@ import { CompanyMaster } from "./company-master";
 
 export interface RequestConfigRequest {
   configId?: number;
+  workItemId: number;
   requestType: string;
   requestPrefix: string;
   rangeFrom: number;

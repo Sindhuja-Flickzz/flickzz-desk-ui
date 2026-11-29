@@ -13,9 +13,15 @@
   <div class="ticket-layout">
     <aside class="category-sidebar">
       <div class="sidebar-title"><span class="sidebar-icon">▦</span><strong>Ticket Types</strong></div>
-      <button type="button" class="category-option" [class.active]="subTab === 'ritm'" (click)="setSubTab('ritm')"><span class="category-icon">R</span><span>RITM</span><b *ngIf="subTab === 'ritm'">{{ currentList.length }}</b></button>
-      <button type="button" class="category-option" [class.active]="subTab === 'incident'" (click)="setSubTab('incident')"><span class="category-icon">I</span><span>Incident</span><b *ngIf="subTab === 'incident'">{{ currentList.length }}</b></button>
-      <button type="button" class="category-option" [class.active]="subTab === 'others'" (click)="setSubTab('others')"><span class="category-icon">U</span><span>User Stories</span><b *ngIf="subTab === 'others'">{{ currentList.length }}</b></button>
+      <button type="button" class="category-option" *ngFor="let workItem of serviceRequestWorkItems"
+        [class.active]="filterWorkItemCode === workItem.code.trim()"
+        (click)="selectWorkItemCode(filterWorkItemCode === workItem.code.trim() ? '' : workItem.code.trim())">
+        <span class="category-icon">{{ workItem.code.trim().charAt(0) }}</span>
+        <span>{{ workItem.code.trim() }}</span>
+      </button>
+      <div *ngIf="workItemsLoading">Loading categories...</div>
+      <div *ngIf="workItemsError">{{ workItemsError }}</div>
+      <div *ngIf="!workItemsLoading && !workItemsError && !serviceRequestWorkItems.length">No categories available.</div>
     </aside>
 
     <section class="ticket-panel">
@@ -30,7 +36,7 @@
       <div class="filter-panel" *ngIf="filterOpen">
         <input type="text" [(ngModel)]="filterText" (ngModelChange)="resetPagination()" placeholder="Search tickets, requester, or description" />
         <select [(ngModel)]="filterStatus" (ngModelChange)="resetPagination()"><option value="">All statuses</option><option *ngFor="let status of ritmStatuses" [value]="getStatusCode(status).toLowerCase()">{{ getStatusCode(status) }}</option></select>
-        <select *ngIf="subTab === 'ritm'" [(ngModel)]="filterWorkItemCode" (ngModelChange)="resetPagination()" aria-label="Filter by work item type">
+        <select *ngIf="subTab === 'ritm'" [(ngModel)]="filterWorkItemCode" (ngModelChange)="selectWorkItemCode($event)" aria-label="Filter by work item type">
           <option value="">All work item types</option>
           <option *ngFor="let code of workItemCodes" [value]="code">{{ code }}</option>
         </select>

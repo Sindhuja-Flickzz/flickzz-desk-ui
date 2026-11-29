@@ -31,7 +31,7 @@ export class RitmDetailsComponent implements OnInit {
   ritmId: string | null = null;
   ritm: any = null;
   workItemCode: string | null = null;
-  workItemId: number | null = null;
+  workItemId: number | string | null = null;
   workNotes: any[] = [];
   history: any[] = [];
   slaInfo: any = null;
@@ -196,7 +196,7 @@ export class RitmDetailsComponent implements OnInit {
             ?? detailPayload?.templateFields
             ?? []
         );
-        this.loadTemplates(this.workItemCode);
+        this.loadTemplates(this.workItemId);
         this.applyExistingTemplateValues();
 
         this.slaInfo =
@@ -297,8 +297,8 @@ export class RitmDetailsComponent implements OnInit {
     return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
   }
 
-  private loadTemplates(requestType: string | null | undefined): void {
-    if (!requestType) {
+  private loadTemplates(workItemId: number | string | null | undefined): void {
+    if (workItemId === null || workItemId === undefined || workItemId === '') {
       this.templates = [];
       this.templatesLoading = false;
       return;
@@ -316,7 +316,7 @@ export class RitmDetailsComponent implements OnInit {
       });
     }
 
-    this.variantService.getRitmTemplateDetails(this.orgId, requestType).pipe(finalize(() => this.templatesLoading = false)).subscribe({
+    this.variantService.getRitmTemplateDetails(this.orgId, workItemId).pipe(finalize(() => this.templatesLoading = false)).subscribe({
       next: (response) => {
         const templates = this.normalizeTemplateCollection(response);
         this.templates = templates.map((template: any) => ({
@@ -1691,6 +1691,17 @@ export class RitmDetailsComponent implements OnInit {
     return String(value);
   }
 
+  getRequestTypeLabel(): string {
+    const requestType = this.ritm?.requestType;
+    const label = this.ritm?.requestTypeName
+      ?? (requestType && typeof requestType === 'object'
+        ? requestType.requestTypeName ?? requestType.name ?? requestType.code
+        : requestType)
+      ?? this.workItemCode
+      ?? 'RITM';
+    return String(label);
+  }
+
   getNestedValue(path: string, fallback = '—'): string {
     const segments = path.split('.');
     let value: any = this.ritm;
@@ -1824,9 +1835,24 @@ export class RitmDetailsComponent implements OnInit {
         return;
       }
 
-      this.router.navigate(['/ticket', this.requestType || 'RITM'], {
-        queryParams: { id: this.ritmId, requestType: this.requestType || 'RITM' },
-        state: { ritmData: this.ritm, requestType: this.requestType || 'RITM' }
+      const requestType = this.ritm?.requestTypeCode
+        ?? (typeof this.ritm?.requestType === 'object'
+          ? this.ritm.requestType?.requestTypeCode ?? this.ritm.requestType?.code
+          : this.ritm?.requestType)
+        ?? this.workItemCode
+        ?? 'RITM';
+      this.router.navigate(['/ticket', requestType], {
+        queryParams: {
+          id: this.ritmId,
+          requestType,
+          workItemId: this.workItemId
+        },
+        state: {
+          ritmData: this.ritm,
+          requestType,
+          workItemId: this.workItemId,
+          itemId: this.workItemId
+        }
       });
     }
   }

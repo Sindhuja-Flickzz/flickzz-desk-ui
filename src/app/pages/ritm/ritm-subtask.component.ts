@@ -294,7 +294,7 @@ export class RitmSubtaskComponent implements OnInit, OnDestroy {
 
   private loadRequestTypes(): void {
     this.requestTypesLoading = true;
-    this.requestTypeService.getRequestTypesByWorkItem('RITM_SUBTASK').subscribe({
+    this.requestTypeService.getRequestTypesByWorkItem('RITM_SUBTASK', this.orgId).subscribe({
       next: response => {
         this.requestTypes = this.normalizeArray(response?.attributes ?? response);
         this.requestTypesLoading = false;
@@ -571,7 +571,7 @@ export class RitmSubtaskComponent implements OnInit, OnDestroy {
   }
 
   private generateSubtaskNumber(): void {
-    this.ritmService.getRequestNumber('RITM_SUBTASK').subscribe({
+    this.ritmService.getRequestNumber('RITM_SUBTASK', this.orgId).subscribe({
       next: response => this.subtaskForm.get('ritmSubtaskNumber')?.setValue(response?.attributes ?? response),
       error: error => {
         this.submitError = 'Unable to generate RITM subtask number.';
