@@ -16,8 +16,8 @@ export class RequestTypeService {
     return this.http.get<any>(`${this.baseUrl}/ticket/request/type/list/${userOrgId}`);
   }
 
-  getRequestTypesByWorkItem(workItem: string): Observable<any> {
-    return this.http.get<any>(`${this.baseUrl}/ticket/work/item/request/type/list/${workItem}`);
+  getRequestTypesByWorkItem(workItemId: string, orgId: string): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}/ticket/work/item/request/type/list/${workItemId}/${orgId}`);
   }
 
   getRequestTypeAssignments(userOrgId: string): Observable<any> {

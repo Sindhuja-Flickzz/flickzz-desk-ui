@@ -14,6 +14,7 @@ import { VariantService } from '../../service/variant.service';
 import { EffortTypeService } from '../../service/effort-type.service';
 import { EffortType } from '../../models/effort-type.model';
 import { EffortSummary, EffortSummaryResponse } from '../../models/effort-summary.model';
+import { WorkItem } from '../../models/variant.model';
 import { USER_ROLES } from '../../data/app_constants';
 import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog/confirmation-dialog.component';
 import { PreviousPageDirective } from '../../shared/previous-page.directive';
@@ -31,7 +32,7 @@ export class RitmDetailsComponent implements OnInit {
   ritmId: string | null = null;
   ritm: any = null;
   workItemCode: string | null = null;
-  workItemId: number | null = null;
+  workItemId: number | string | null = null;
   workNotes: any[] = [];
   history: any[] = [];
   slaInfo: any = null;
@@ -94,6 +95,8 @@ export class RitmDetailsComponent implements OnInit {
   editingEffortId: number | null = null;
   isSavingEffort = false;
   deletingEffortId: number | null = null;
+  creatingSubtask = false;
+  subtaskCreationError = '';
 
   constructor(
     private route: ActivatedRoute,
@@ -196,7 +199,7 @@ export class RitmDetailsComponent implements OnInit {
             ?? detailPayload?.templateFields
             ?? []
         );
-        this.loadTemplates(this.workItemCode);
+        this.loadTemplates(this.workItemId);
         this.applyExistingTemplateValues();
 
         this.slaInfo =
@@ -297,8 +300,8 @@ export class RitmDetailsComponent implements OnInit {
     return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
   }
 
-  private loadTemplates(requestType: string | null | undefined): void {
-    if (!requestType) {
+  private loadTemplates(workItemId: number | string | null | undefined): void {
+    if (workItemId === null || workItemId === undefined || workItemId === '') {
       this.templates = [];
       this.templatesLoading = false;
       return;
@@ -316,7 +319,7 @@ export class RitmDetailsComponent implements OnInit {
       });
     }
 
-    this.variantService.getRitmTemplateDetails(this.orgId, requestType).pipe(finalize(() => this.templatesLoading = false)).subscribe({
+    this.variantService.getRitmTemplateDetails(this.orgId, workItemId).pipe(finalize(() => this.templatesLoading = false)).subscribe({
       next: (response) => {
         const templates = this.normalizeTemplateCollection(response);
         this.templates = templates.map((template: any) => ({
@@ -1691,6 +1694,17 @@ export class RitmDetailsComponent implements OnInit {
     return String(value);
   }
 
+  getRequestTypeLabel(): string {
+    const requestType = this.ritm?.requestType;
+    const label = this.ritm?.requestTypeName
+      ?? (requestType && typeof requestType === 'object'
+        ? requestType.requestTypeName ?? requestType.name ?? requestType.code
+        : requestType)
+      ?? this.workItemCode
+      ?? 'RITM';
+    return String(label);
+  }
+
   getNestedValue(path: string, fallback = '—'): string {
     const segments = path.split('.');
     let value: any = this.ritm;
@@ -1824,25 +1838,62 @@ export class RitmDetailsComponent implements OnInit {
         return;
       }
 
-      this.router.navigate(['/ticket', this.requestType || 'RITM'], {
-        queryParams: { id: this.ritmId, requestType: this.requestType || 'RITM' },
-        state: { ritmData: this.ritm, requestType: this.requestType || 'RITM' }
+      const requestType = this.ritm?.requestTypeCode
+        ?? (typeof this.ritm?.requestType === 'object'
+          ? this.ritm.requestType?.requestTypeCode ?? this.ritm.requestType?.code
+          : this.ritm?.requestType)
+        ?? this.workItemCode
+        ?? 'RITM';
+      this.router.navigate(['/ticket', requestType], {
+        queryParams: {
+          id: this.ritmId,
+          requestType,
+          workItemId: this.workItemId
+        },
+        state: {
+          ritmData: this.ritm,
+          requestType,
+          workItemId: this.workItemId,
+          itemId: this.workItemId
+        }
       });
     }
   }
 
   createRitmSubtask(): void {
-    if (!this.ritmId) {
+    const parentWorkItemId = Number(this.workItemId);
+    if (!this.ritmId || !Number.isInteger(parentWorkItemId) || parentWorkItemId <= 0 || !this.orgId) {
+      this.subtaskCreationError = 'Unable to identify the parent work item or organization.';
       return;
     }
-    this.router.navigate(['/ritm-subtask'], {
-      queryParams: {
-        ritmId: this.ritmId,
-        agentId: this.agentId,
-        requestType: this.requestType,
-        from: this.route.snapshot.queryParamMap.get('from') || ''
+    this.creatingSubtask = true;
+    this.subtaskCreationError = '';
+    this.variantService.getChildWorkItem(parentWorkItemId, this.orgId).pipe(
+      finalize(() => this.creatingSubtask = false)
+    ).subscribe({
+      next: response => {
+        const result = response?.attributes ?? response?.data ?? response;
+        const child = Array.isArray(result) ? result[0] : result;
+        const childId = Number(child?.itemId ?? child?.workItemId ?? child?.id);
+        if (!child || !Number.isInteger(childId) || childId <= 0) {
+          this.subtaskCreationError = 'No child work item is configured for this ' + (this.workItemCode || 'work item') + '.';
+          return;
+        }
+        const childWorkItem = { ...child, itemId: childId } as WorkItem;
+        this.router.navigate(['/ritm-subtask'], {
+          queryParams: {
+            ritmId: this.ritmId,
+            agentId: this.agentId,
+            requestType: this.requestType,
+            from: this.route.snapshot.queryParamMap.get('from') || ''
+          },
+          state: { ritmData: this.ritm, childWorkItem }
+        });
       },
-      state: { ritmData: this.ritm }
+      error: error => {
+        this.subtaskCreationError = 'Unable to load the child work item for this ' + (this.workItemCode || 'work item') + '.';
+        console.error('Child work-item load error:', error);
+      }
     });
   }
 

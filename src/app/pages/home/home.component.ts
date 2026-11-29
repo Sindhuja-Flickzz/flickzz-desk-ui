@@ -8,7 +8,7 @@ interface HomeTile {
   description: string;
   icon: string;
   route?: string;
-  state?: { requestType: string };
+  state?: { itemId: number; requestType: string };
 }
 
 @Component({
@@ -68,7 +68,7 @@ export class HomeComponent implements OnInit {
             description: '',
             icon: 'assignment',
             route: '/ticket',
-            state: { requestType: item.code.trim() }
+            state: { itemId: item.itemId, requestType: item.code.trim() }
           }));
 
         this.tiles = [...this.tiles, ...serviceRequestTiles];
@@ -84,7 +84,8 @@ export class HomeComponent implements OnInit {
     if (tile.route) {
       if (tile.state?.requestType) {
         this.router.navigate([tile.route, tile.state.requestType], {
-          state: { requestType: tile.state.requestType }
+          queryParams: { itemId: tile.state.itemId },
+          state: tile.state
         });
       } else {
         this.router.navigate([tile.route]);

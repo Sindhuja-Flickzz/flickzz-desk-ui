@@ -22,6 +22,7 @@ import { USER_ROLES } from '../../data/app_constants';
 })
 export class TicketComponent implements OnInit, OnDestroy {
   requestTypeCode = 'RITM';
+  workItemId = 'RITM';
   ritmForm!: FormGroup;
   taskForm!: FormGroup;
   users: AgentMaster[] = [];
@@ -89,13 +90,27 @@ export class TicketComponent implements OnInit, OnDestroy {
    }
 
   ngOnInit(): void {
+    const navigationState = history.state as {
+      itemId?: string | number;
+      workItemId?: string | number;
+      requestType?: string;
+    };
     this.requestTypeCode = (
       this.route.snapshot.queryParamMap.get('requestType')
       || this.route.snapshot.paramMap.get('requestType')
       || this.route.snapshot.data['requestType']
-      || history.state?.requestType
+      || navigationState?.requestType
       || 'RITM'
     ).trim().toUpperCase();
+    this.workItemId = String(
+      this.route.snapshot.queryParamMap.get('workItemId')
+      || this.route.snapshot.queryParamMap.get('itemId')
+      || navigationState?.workItemId
+      || navigationState?.itemId
+      || this.route.snapshot.paramMap.get('requestType')
+      || this.route.snapshot.data['requestType']
+      || 'RITM'
+    );
     this.initializeForms();
     this.initializePage();
     this.loadTemplateDetails();
@@ -196,7 +211,7 @@ export class TicketComponent implements OnInit, OnDestroy {
 
   private loadRequestTypes(): void {
     this.requestTypesLoading = true;
-    this.requestTypeService.getRequestTypesByWorkItem(this.requestTypeCode).subscribe({
+    this.requestTypeService.getRequestTypesByWorkItem(this.workItemId, this.orgId).subscribe({
       next: response => {
         const requestTypes = Array.isArray(response) ? response : response?.attributes || [];
         this.requestTypes = Array.isArray(requestTypes) ? requestTypes : [];
@@ -232,7 +247,7 @@ export class TicketComponent implements OnInit, OnDestroy {
   }
 
   private fetchRitmTemplateDetails(): void {
-    this.variantService.getRitmTemplateDetails(this.orgId, this.requestTypeCode).subscribe({
+    this.variantService.getRitmTemplateDetails(this.orgId, this.workItemId).subscribe({
       next: response => {
         const templates = this.normalizeArray<any>(response?.attributes || response);
         this.templates = templates.map(template => ({
@@ -506,7 +521,7 @@ export class TicketComponent implements OnInit, OnDestroy {
     const orgId = localStorage.getItem('userOrgId') || this.orgId;
     const statusesRequest = currentStatusId !== undefined
       ? this.ritmService.getVisibleStatuses(Number(orgId), currentStatusId, this.requestTypeCode)
-      : this.ritmService.getActiveStatuses(orgId, this.requestTypeCode);
+      : this.ritmService.getActiveStatuses(orgId, this.workItemId);
 
     statusesRequest.subscribe({
       next: (response: any) => {
@@ -873,7 +888,7 @@ export class TicketComponent implements OnInit, OnDestroy {
   }
 
   private generateRitmNumber(): void {
-    this.ritmService.getRequestNumber(this.requestTypeCode).subscribe({
+    this.ritmService.getRequestNumber(this.workItemId, this.orgId).subscribe({
       next: response => this.ritmForm.get('ritmNumber')?.setValue(response.attributes),
       error: (err: unknown) => {
         this.submitError = 'Unable to generate '+ this.requestTypeCode+' number.';
@@ -1037,7 +1052,7 @@ export class TicketComponent implements OnInit, OnDestroy {
       ...rawValues,
       openedBy: this.currentUser?.agentId ?? Number(localStorage.getItem('userId') || 0),
       assignmentGroup: this.assignmentGroupId,
-      requestType: this.requestTypeCode,
+      workItemId: this.workItemId,
       requestTypeId: Number(rawValues.requestTypeId),
       watchList: this.normalizeWatchListIds(rawValues.watchList),
       orgId: Number(this.orgId),
@@ -1153,8 +1168,18 @@ export class TicketComponent implements OnInit, OnDestroy {
       return;
     }
 
+    const workItemId = this.successRitmDetails?.workItemId
+      ?? this.successRitmDetails?.workItem?.itemId
+      ?? this.successRitmDetails?.workItem?.workItemId
+      ?? this.successRitmDetails?.workItem?.id
+      ?? (/^\d+$/.test(String(this.workItemId)) ? this.workItemId : null);
+    if (workItemId === null || workItemId === undefined || workItemId === '' || !/^\d+$/.test(String(workItemId))) {
+      this.submitError = 'Unable to open RITM details because the work item ID was not returned.';
+      return;
+    }
+
     const agentId = this.currentUser?.agentId ?? Number(localStorage.getItem('userId') || 0);
-    this.router.navigate(['/agent', agentId, 'ritm'], {
+    this.router.navigate(['/agent', agentId, String(workItemId)], {
       queryParams: { ritmId: String(ritmId), from: 'ritm' }
     });
   }
@@ -1391,7 +1416,11 @@ export class TicketComponent implements OnInit, OnDestroy {
   }
 
   createAnotherRitm() {
-    this.router.navigate(['/ticket', this.requestTypeCode], { queryParams: {}, replaceUrl: true });
+    this.router.navigate(['/ticket', this.requestTypeCode], {
+      queryParams: { itemId: this.workItemId },
+      state: { itemId: this.workItemId, requestType: this.requestTypeCode },
+      replaceUrl: true
+    });
     this.isEditMode = false;
     this.ritmId = '';
     this.showSuccessScreen = false;

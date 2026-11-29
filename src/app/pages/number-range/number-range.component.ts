@@ -8,6 +8,7 @@ import { ConfirmationDialogComponent, ConfirmationDialogData } from '../../share
 import { USER_ROLES } from 'src/app/data/app_constants';
 import { ActivatedRoute, Router } from '@angular/router';
 import { VariantService } from '../../service/variant.service';
+import { WorkItem } from '../../models/variant.model';
 
 @Component({
   selector: 'app-number-range',
@@ -32,6 +33,7 @@ export class NumberRangeComponent implements OnInit {
   isSubmitting = false;
 
   requestTypes: string[] = [];
+  workItems: WorkItem[] = [];
   alphanumericPattern = '^[a-zA-Z0-9 ]+$';
 
   pageSize = 10;
@@ -96,9 +98,10 @@ export class NumberRangeComponent implements OnInit {
     this.variantService.getWorkItemList(orgId).subscribe({
       next: (response) => {
         const workItems = (response as any)?.attributes || response || [];
-        this.requestTypes = Array.isArray(workItems)
-          ? workItems.map((item: any) => item?.code).filter((code: any): code is string => typeof code === 'string' && code.trim().length > 0)
-          : [];
+        this.workItems = Array.isArray(workItems) ? workItems : [];
+        this.requestTypes = this.workItems
+          .map(item => item?.code)
+          .filter((code): code is string => typeof code === 'string' && code.trim().length > 0);
         const requestType = this.route.snapshot.queryParamMap.get('requestType')?.trim().toUpperCase();
         if (requestType && this.requestTypes.includes(requestType)) {
           this.numberRangeForm.patchValue({ requestType });
@@ -224,8 +227,15 @@ export class NumberRangeComponent implements OnInit {
     const callHorizonPercentage = parseFloat(callHorizonPercentageStr.toString().replace('%', '')) || 0;
 
     const formValue = this.numberRangeForm.getRawValue();
+    const workItem = this.workItems.find(item => item.code === formValue.requestType);
+    if (!workItem) {
+      this.submitError = 'Unable to find the work item for the selected request type.';
+      return;
+    }
+
     const payload: RequestConfigRequest = {
       configId: formValue.configId,
+      workItemId: workItem.itemId,
       requestType: formValue.requestType,
       requestPrefix: formValue.requestPrefix,
       rangeFrom: Number(formValue.rangeFrom),

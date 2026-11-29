@@ -71,8 +71,8 @@ export class RitmService {
     return this.http.get<unknown>(`${this.baseUrl}/ticket/resolution/date/${priorityId}`);
   }
 
-  getRequestNumber(requestType: string): Observable<{ attributes: string }> {
-    return this.http.get<{ attributes: string }>(`${this.baseUrl}/request/number/${requestType}`);
+  getRequestNumber(workItemId: string, orgId: string): Observable<{ attributes: string }> {
+    return this.http.get<{ attributes: string }>(`${this.baseUrl}/request/number/${workItemId}/${orgId}`);
   }
 
   createRitm(payload: any): Observable<any> {
@@ -91,8 +91,8 @@ export class RitmService {
     return this.http.get(`${this.baseUrl}/status/get/${orgId}`);
   }
 
-  getActiveStatuses(orgId: string, requestType: string): Observable<any> {
-    return this.http.get(`${this.baseUrl}/status/get/active/${requestType}/${orgId}`);
+  getActiveStatuses(orgId: string, workItemId: string): Observable<any> {
+    return this.http.get(`${this.baseUrl}/status/get/active/${workItemId}/${orgId}`);
   }  
 
   getVisibleStatuses(orgId: number, statusId: number, requestType: string): Observable<any> {
