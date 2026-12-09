@@ -199,6 +199,11 @@ const routes: Routes = [
     canActivate: [authGuard]
   },
   {
+    path: 'services',
+    loadChildren: () => import('./pages/services/services.module').then(m => m.ServicesModule),
+    canActivate: [authGuard]
+  },
+  {
     path: 'work-item',
     component: WorkitemComponent,
     canActivate: [authGuard]

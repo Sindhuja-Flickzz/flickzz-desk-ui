@@ -25,6 +25,48 @@
   color: rgba(0, 36, 107, 0.9);
 }
 
+.settings-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+  min-height: 24px;
+  white-space: nowrap;
+  overflow-x: auto;
+}
+
+.settings-breadcrumb-link,
+.settings-breadcrumb-current {
+  font-size: 14px;
+}
+
+.settings-breadcrumb-link {
+  border: none;
+  background: transparent;
+  color: #4b63a3;
+  padding: 2px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-breadcrumb-link:hover {
+  color: #00246b;
+  text-decoration: underline;
+}
+
+.settings-breadcrumb-current {
+  color: #00246b;
+  font-weight: 700;
+}
+
+.settings-breadcrumb-separator {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+  color: #8290ad;
+  flex: 0 0 16px;
+}
+
 .back-button {
   padding: 8px 5px;
   border: none;

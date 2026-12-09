@@ -2,16 +2,33 @@
  
 
   <div class="main">
-    <header class="topbar" *ngIf="showSidebar">
-      <button class="popup-hamburger" *ngIf="isPopupOpen" (click)="togglePopup()" aria-label="Toggle multi-level menu">
+    <header class="topbar" *ngIf="showSidebar" [class.settings-menu-open]="isPopupOpen && isSettingsPopup">
+      <button class="popup-hamburger" *ngIf="isPopupOpen && !isSettingsPopup" (click)="togglePopup()" aria-label="Toggle multi-level menu">
         ⨉
       </button>
-      <button class="popup-hamburger" *ngIf="!isPopupOpen" (click)="togglePopup()" aria-label="Toggle multi-level menu">
+      <button class="popup-hamburger" *ngIf="!isPopupOpen || isSettingsPopup" (click)="togglePopup()" aria-label="Toggle multi-level menu">
         ☰
       </button>
-      <button class="topbar-icon" type="button" (click)="goHome()" aria-label="Go to home">
-        <mat-icon>home</mat-icon>
-      </button>
+      <div class="header-navigation">
+        <button class="topbar-icon" type="button" (click)="goHome()" aria-label="Go to home">
+          <mat-icon>home</mat-icon>
+        </button>
+        <!-- <nav class="breadcrumb" aria-label="Breadcrumb">
+          <ng-container *ngFor="let crumb of getBreadcrumbItems(); let last = last">
+            <button
+              *ngIf="crumb.route"
+              type="button"
+              class="breadcrumb-link"
+              [class.breadcrumb-current]="last"
+              [attr.aria-current]="last ? 'page' : null"
+              (click)="navigateBreadcrumb(crumb.route)">
+              {{ crumb.label }}
+            </button>
+            <span *ngIf="!crumb.route" class="breadcrumb-current" [attr.aria-current]="last ? 'page' : null">{{ crumb.label }}</span>
+            <mat-icon *ngIf="!last" class="breadcrumb-separator" aria-hidden="true">chevron_right</mat-icon>
+          </ng-container>
+        </nav> -->
+      </div>
       <!-- <button class="mobile-hamburger" *ngIf="showSidebar && !isPopupOpen" (click)="toggleMobileMenu()" aria-label="Toggle sidebar navigation">
         ☰
       </button>
@@ -21,27 +38,67 @@
       <div class="topbar-logo">
         <img src="assets/flickzz_desk_logo.png" alt="FlickzzDesk logo" />
       </div>
-      <div class="page-title">{{ getActivePageTitle() }}</div>
       <div class="topbar-actions">
+        <button
+          *ngIf="canNavigateBack"
+          type="button"
+          class="back-navigation-button"
+          (click)="navigateBack()"
+          aria-label="Back to previous page"
+          title="Back to previous page">
+          <mat-icon>arrow_back</mat-icon>
+        </button>
+        <div class="settings-menu-anchor" *ngIf="isLoggedIn()">
+          <button
+            type="button"
+            class="settings-menu-button"
+            (click)="toggleSettingsPopup($event)"
+            aria-label="Settings menu"
+            [attr.aria-expanded]="isPopupOpen && isSettingsPopup">
+            <mat-icon>settings</mat-icon>
+          </button>
+          <div
+            *ngIf="isPopupOpen && isSettingsPopup"
+            class="popup-panel settings-popup-panel"
+            [style.top.px]="settingsPopupTop"
+            [style.right.px]="settingsPopupRight"
+            [style.max-width.px]="settingsPopupMaxWidth"
+            (click)="$event.stopPropagation()"
+            (mouseenter)="onPopupAreaHover()"
+            (mouseleave)="closePopupWithDelay()">
+            <ng-container *ngTemplateOutlet="popupMenuContent"></ng-container>
+          </div>
+        </div>
         <app-notification *ngIf="isLoggedIn()"></app-notification>
         <app-profile-icon *ngIf="isLoggedIn()"></app-profile-icon>
       </div>
     </header>
 
-    <div class="popup-overlay" *ngIf="isPopupOpen" (click)="closePopup()" (mouseenter)="onPopupAreaHover()">
-      <div class="popup-panel" (click)="$event.stopPropagation()" (mouseenter)="onPopupAreaHover()" (mouseleave)="closePopupWithDelay()">
-        <div class="popup-row" *ngFor="let row of menuPopupRows; let level = index">
-          <div
-            class="popup-card"
-            *ngFor="let node of row"
-            [class.active]="isPopupSelected(node, level)"
-            [class.disabled]="!node.isActive"
-            (mouseenter)="onPopupItemHover(node, level)"
-            (click)="onPopupItemClick(node, level, $event)">
-            <span class="popup-card-icon">{{ node.icon || '▣' }}</span>
-            <span class="popup-card-label">{{ node.name }}</span>
-          </div>
+    <ng-template #popupMenuContent>
+      <div class="popup-row" *ngFor="let row of menuPopupRows; let level = index">
+        <div
+          class="popup-card"
+          *ngFor="let node of row"
+          [class.active]="isPopupSelected(node, level)"
+          [class.disabled]="!node.isActive"
+          (mouseenter)="onPopupItemHover(node, level)"
+          (click)="onPopupItemClick(node, level, $event)">
+          <span class="popup-card-icon">{{ node.icon || '▣' }}</span>
+          <span class="popup-card-label">{{ node.name }}</span>
         </div>
+      </div>
+    </ng-template>
+
+    <div
+      class="settings-popup-backdrop"
+      *ngIf="isPopupOpen && isSettingsPopup"
+      (click)="closePopup()"
+      (mouseenter)="onPopupAreaHover()">
+    </div>
+
+    <div class="popup-overlay" *ngIf="isPopupOpen && !isSettingsPopup" (click)="closePopup()" (mouseenter)="onPopupAreaHover()">
+      <div class="popup-panel" (click)="$event.stopPropagation()" (mouseenter)="onPopupAreaHover()" (mouseleave)="closePopupWithDelay()">
+        <ng-container *ngTemplateOutlet="popupMenuContent"></ng-container>
       </div>
     </div>
 
