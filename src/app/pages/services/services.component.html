@@ -1,0 +1,120 @@
+<div class="services-page">
+  <div class="tabs">
+    <button type="button" class="save-btn header-back" routerLink="/settings" aria-label="Back to settings">
+      <mat-icon>chevron_left</mat-icon>
+    </button>
+    <button type="button" class="tab-btn" [class.active]="activeTab === 'create'" (click)="selectTab('create')">Create</button>
+    <button type="button" class="tab-btn" [class.active]="activeTab === 'list'" (click)="selectTab('list')">List</button>
+  </div>
+
+  <section *ngIf="activeTab === 'create'" class="panel">
+    <h2>Create Services</h2>
+    <form [formGroup]="serviceForm" (ngSubmit)="addService()">
+      <div *ngIf="submitError" class="error-text" role="alert">✗ {{ submitError }}</div>
+      <div *ngIf="submitSuccess" class="success-text" role="status">✓ {{ submitSuccess }}</div>
+
+      <div class="field">
+        <label for="service-name">Service Name</label>
+        <div class="input-row">
+          <input id="service-name" type="text" formControlName="serviceName" placeholder="Enter service name">
+          <button type="submit" class="add-btn">Add</button>
+        </div>
+        <span *ngIf="formError.serviceName" class="error-text">{{ formError.serviceName }}</span>
+      </div>
+    </form>
+
+    <div *ngIf="pendingServices.length" class="pending-services">
+      <h3>Services to Create</h3>
+      <div class="search-container">
+        <input
+          type="search"
+          [(ngModel)]="pendingSearch"
+          placeholder="Search added services..."
+          aria-label="Search services to create">
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Service Name</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let service of filteredPendingServices">
+              <td>{{ service.name }}</td>
+              <td class="action-buttons">
+                <button type="button" (click)="removePendingService(service)" [attr.aria-label]="'Remove ' + service.name">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="filteredPendingServices.length === 0">
+              <td colspan="2" class="empty-state">No matching services.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="save-btn" (click)="onSave()" [disabled]="isSubmitting">
+        {{ isSubmitting ? 'Saving Services...' : 'Save Services' }}
+      </button>
+      <button type="button" class="reset-btn" (click)="resetForm()" [disabled]="isSubmitting">Reset</button>
+    </div>
+  </section>
+
+  <section *ngIf="activeTab === 'list'" class="panel">
+    <h2>Service List</h2>
+    <div *ngIf="submitError" class="error-text" role="alert">✗ {{ submitError }}</div>
+    <div *ngIf="submitSuccess" class="success-text" role="status">✓ {{ submitSuccess }}</div>
+    <div *ngIf="loadError" class="error-text" role="alert">{{ loadError }}</div>
+
+    <div class="search-container">
+      <input
+        type="search"
+        [(ngModel)]="serviceSearch"
+        (ngModelChange)="filterServices()"
+        placeholder="Search by service name..."
+        aria-label="Search services">
+    </div>
+
+    <div *ngIf="loading" class="empty-state">Loading services...</div>
+    <div *ngIf="!loading && !loadError" class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Service Name</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let service of getPaginatedServices()">
+            <td>{{ service.serviceName }}</td>
+            <td class="action-buttons">
+              <button
+                type="button"
+                (click)="onDeleteService(service)"
+                [disabled]="deletingServiceId === service.serviceId"
+                [attr.aria-label]="'Delete ' + service.serviceName">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="filteredServices.length === 0">
+            <td colspan="2" class="empty-state">No services found.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <mat-paginator
+      [length]="totalRecords"
+      [pageSize]="pageSize"
+      [pageSizeOptions]="pageSizeOptions"
+      (page)="onPageChange($event)"
+      showFirstLastButtons>
+    </mat-paginator>
+  </section>
+</div>

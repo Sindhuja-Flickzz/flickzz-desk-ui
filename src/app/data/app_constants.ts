@@ -322,6 +322,36 @@ export const MENU_INFO: MenuItem[] = [
     }
 ];
 
+export const SETTINGS_MENU_INFO: MenuItem[] = [
+    {
+        "menuId": 3,
+        "menuName": "Settings",
+        "isActive": true,
+        "enableForRoles": [USER_ROLES.ADMIN_AGENT, USER_ROLES.ADMIN, USER_ROLES.AGENT],
+        "icon": "⚙️",
+        "isParent": true,
+        "subMenus": [
+            {
+                "subMenuId": 301,
+                "subMenuName": "Organization",
+                "isActive": true,
+                "enableForRoles": [USER_ROLES.ADMIN, USER_ROLES.ADMIN_AGENT],
+                "route": "/settings",
+                "childSubMenus": [
+                    {
+                        "subMenuId": 30101,
+                        "subMenuName": "Organization Settings",
+                        "isActive": true,
+                        "enableForRoles": [USER_ROLES.ADMIN, USER_ROLES.ADMIN_AGENT],
+                        "route": "/settings",
+                        "childSubMenus": []
+                    }
+                ]
+            }
+        ]
+    }
+];
+
 export const APP_CONSTANTS = {
   APP_NAME: 'FlickzzDesk',
 //   Local base url for backend API

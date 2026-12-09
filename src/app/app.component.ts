@@ -7,7 +7,7 @@ import { NotificationService } from './service/notification.service';
 import { NotificationOverlayService } from './service/notification-overlay.service';
 import { NavigationHistoryService } from './service/navigation-history.service';
 import { MenuItem } from './models/menu';
-import { MENU_INFO, APP_CONSTANTS } from './data/app_constants';
+import { MENU_INFO, SETTINGS_MENU_INFO, APP_CONSTANTS } from './data/app_constants';
 
 export interface MenuNode {
   id: number;
@@ -17,6 +17,11 @@ export interface MenuNode {
   isParent?: boolean;
   route?: string;
   isActive?: boolean;
+}
+
+export interface BreadcrumbItem {
+  label: string;
+  route?: string;
 }
 
 @Component({
@@ -39,9 +44,14 @@ export class AppComponent implements OnInit, OnDestroy {
   showSidebar = false;
 
   isPopupOpen = false;
+  isSettingsPopup = false;
+  settingsPopupTop = 0;
+  settingsPopupRight = 0;
+  settingsPopupMaxWidth = 0;
   activePopupBranch: MenuNode[] = [];
   private popupCloseTimeout?: any;
 
+  settingsMenuTree: MenuNode[] = [];
   settingsOnlyMode = false;
   settingsNodeId?: number;
 
@@ -94,6 +104,7 @@ export class AppComponent implements OnInit, OnDestroy {
         if (show) {
           this.loadMenu();
         }
+        this.syncActiveNodeFromRoute();
 
         this.syncNotificationConnection(event.url);
 
@@ -201,6 +212,7 @@ export class AppComponent implements OnInit, OnDestroy {
     this.menuItems = this.filterMenuByRole(MENU_INFO, this.getCurrentUserRole()) as MenuItem[];
     this.allMenuTree = this.menuItems.map(m => this.normalizeToNode(m));
     this.menuTree = [...this.allMenuTree];
+    this.settingsMenuTree = SETTINGS_MENU_INFO.map(item => this.normalizeToNode(item));
 
     const settingsNode = this.findNodeByName(this.allMenuTree, 'Settings');
     this.settingsNodeId = settingsNode?.id;
@@ -208,6 +220,7 @@ export class AppComponent implements OnInit, OnDestroy {
     if (this.settingsOnlyMode) {
       this.enterSettingsMode();
     }
+    this.syncActiveNodeFromRoute();
   }
 
   onNodeHover(node: MenuNode, level: number = 0) {
@@ -259,7 +272,7 @@ export class AppComponent implements OnInit, OnDestroy {
 
   get menuPopupRows(): MenuNode[][] {
     const rows: MenuNode[][] = [];
-    rows.push(this.menuTree);
+    rows.push(this.isSettingsPopup ? this.settingsMenuTree : this.menuTree);
 
     for (let i = 0; i < this.activePopupBranch.length; i++) {
       const node = this.activePopupBranch[i];
@@ -279,6 +292,17 @@ export class AppComponent implements OnInit, OnDestroy {
 
   openPopup() {
     this.isPopupOpen = true;
+    this.isSettingsPopup = false;
+    this.activePopupBranch = [];
+    if (this.popupCloseTimeout) {
+      clearTimeout(this.popupCloseTimeout);
+      this.popupCloseTimeout = undefined;
+    }
+  }
+
+  openSettingsPopup() {
+    this.isPopupOpen = true;
+    this.isSettingsPopup = true;
     this.activePopupBranch = [];
     if (this.popupCloseTimeout) {
       clearTimeout(this.popupCloseTimeout);
@@ -288,6 +312,7 @@ export class AppComponent implements OnInit, OnDestroy {
 
   closePopup() {
     this.isPopupOpen = false;
+    this.isSettingsPopup = false;
     this.activePopupBranch = [];
     if (this.popupCloseTimeout) {
       clearTimeout(this.popupCloseTimeout);
@@ -348,15 +373,36 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   togglePopup() {
-    if (this.isPopupOpen) {
+    if (this.isPopupOpen && !this.isSettingsPopup) {
       this.closePopup();
     } else {
       this.openPopup();
     }
   }
 
+  toggleSettingsPopup(event: MouseEvent) {
+    if (this.isPopupOpen && this.isSettingsPopup) {
+      this.closePopup();
+    } else {
+      const trigger = event.currentTarget as HTMLElement;
+      const triggerBounds = trigger.getBoundingClientRect();
+      this.settingsPopupTop = triggerBounds.bottom + 8;
+      this.settingsPopupRight = Math.max(16, window.innerWidth - triggerBounds.right);
+      this.settingsPopupMaxWidth = window.innerWidth - this.settingsPopupRight - 16;
+      this.openSettingsPopup();
+    }
+  }
+
   goHome() {
     this.router.navigate(['/home']);
+  }
+
+  get canNavigateBack(): boolean {
+    return !!this.navigationHistory.previousPage || this.currentUrl !== '/home';
+  }
+
+  navigateBack(): void {
+    void this.navigationHistory.navigateBack();
   }
 
   toggleExpansion(node: MenuNode) {
@@ -575,6 +621,149 @@ export class AppComponent implements OnInit, OnDestroy {
   getActivePageTitle() {
     const activeNode = this.findNodeById(this.menuTree, this.activeNodeId);
     return activeNode?.name ?? '';
+  }
+
+  getBreadcrumbItems(): BreadcrumbItem[] {
+    if (!this.currentUrl) {
+      return [{ label: 'Home', route: '/home' }];
+    }
+
+    const menuPath = this.findRoutePath([...this.allMenuTree, ...this.settingsMenuTree])
+      || this.findRoutePath(this.menuTree);
+
+    if (menuPath?.length) {
+      return menuPath.map((node, index) => ({
+        label: node.name,
+        route: node.route
+          || this.findFirstDescendantRoute(node)
+          || (index === 0 ? '/home' : undefined)
+      }));
+    }
+
+    const cleanUrl = this.currentUrl.split(/[?#]/)[0];
+    const segments = cleanUrl.split('/').filter(Boolean);
+
+    if (!segments.length) {
+      return [{ label: 'Home', route: '/home' }];
+    }
+
+    if (segments.length === 1 && segments[0] === 'home') {
+      return [{ label: 'Home', route: '/home' }];
+    }
+
+    let route = '';
+    return segments.map((segment, index) => {
+      route += `/${segment}`;
+      return {
+        label: this.formatBreadcrumbSegment(segment),
+        route: index < segments.length - 1 ? route : undefined
+      };
+    });
+  }
+
+  navigateBreadcrumb(route: string): void {
+    void this.router.navigateByUrl(route);
+  }
+
+  private findFirstDescendantRoute(node: MenuNode): string | undefined {
+    if (node.route) {
+      return node.route;
+    }
+
+    for (const child of node.children || []) {
+      const route = this.findFirstDescendantRoute(child);
+      if (route) {
+        return route;
+      }
+    }
+
+    return undefined;
+  }
+
+  private syncActiveNodeFromRoute(): void {
+    const path = this.findRoutePath([...this.allMenuTree, ...this.settingsMenuTree])
+      || this.findRoutePath(this.menuTree);
+    const activeLeaf = path?.[path.length - 1];
+    if (activeLeaf) {
+      this.activeNodeId = activeLeaf.id;
+      return;
+    }
+
+    const cleanUrl = this.currentUrl.split(/[?#]/)[0];
+    const fallbackNode = this.findNodeByRoute(this.allMenuTree, cleanUrl)
+      || this.findNodeByRoute(this.settingsMenuTree, cleanUrl);
+    if (fallbackNode) {
+      this.activeNodeId = fallbackNode.id;
+    }
+  }
+
+  private findRoutePath(nodes: MenuNode[], currentPath: MenuNode[] = []): MenuNode[] | undefined {
+    const cleanUrl = this.currentUrl.split(/[?#]/)[0];
+    let bestMatch: MenuNode[] | undefined;
+    let bestRouteLength = -1;
+
+    const visit = (items: MenuNode[], path: MenuNode[]) => {
+      for (const node of items) {
+        const nextPath = [...path, node];
+        if (node.route) {
+          const route = node.route.split(/[?#]/)[0];
+          if (
+            cleanUrl === route
+            || cleanUrl.startsWith(`${route}/`)
+          ) {
+            if (route.length > bestRouteLength) {
+              bestMatch = nextPath;
+              bestRouteLength = route.length;
+            }
+          }
+        }
+        if (node.children?.length) {
+          visit(node.children, nextPath);
+        }
+      }
+    };
+
+    visit(nodes, currentPath);
+    return bestMatch;
+  }
+
+  private findNodeByRoute(nodes: MenuNode[], route: string): MenuNode | undefined {
+    for (const node of nodes) {
+      if (node.route === route) {
+        return node;
+      }
+      if (node.children) {
+        const found = this.findNodeByRoute(node.children, route);
+        if (found) {
+          return found;
+        }
+      }
+    }
+    return undefined;
+  }
+
+  private formatBreadcrumbSegment(segment: string): string {
+    const labels: Record<string, string> = {
+      'ritm-status': 'RITM Status',
+      'request-approver': 'Request Approver',
+      'approval-workflow': 'Approval Workflow',
+      'project-status': 'Project Status',
+      'project-builder': 'Project Builder',
+      'business-partner': 'Business Partner',
+      'number-range': 'Number Range',
+      'support-group': 'Support Group',
+      'support-category': 'Support Category',
+      'config-approval': 'Configuration Approval',
+      'my-tickets': 'My Tickets',
+      'group-ritm': 'Group RITM',
+      'system-audit': 'System Audit'
+    };
+
+    return labels[segment] || segment
+      .split('-')
+      .filter(Boolean)
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ');
   }
 
 }
