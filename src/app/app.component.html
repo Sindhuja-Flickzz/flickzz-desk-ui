@@ -13,21 +13,6 @@
         <button class="topbar-icon" type="button" (click)="goHome()" aria-label="Go to home">
           <mat-icon>home</mat-icon>
         </button>
-        <!-- <nav class="breadcrumb" aria-label="Breadcrumb">
-          <ng-container *ngFor="let crumb of getBreadcrumbItems(); let last = last">
-            <button
-              *ngIf="crumb.route"
-              type="button"
-              class="breadcrumb-link"
-              [class.breadcrumb-current]="last"
-              [attr.aria-current]="last ? 'page' : null"
-              (click)="navigateBreadcrumb(crumb.route)">
-              {{ crumb.label }}
-            </button>
-            <span *ngIf="!crumb.route" class="breadcrumb-current" [attr.aria-current]="last ? 'page' : null">{{ crumb.label }}</span>
-            <mat-icon *ngIf="!last" class="breadcrumb-separator" aria-hidden="true">chevron_right</mat-icon>
-          </ng-container>
-        </nav> -->
       </div>
       <!-- <button class="mobile-hamburger" *ngIf="showSidebar && !isPopupOpen" (click)="toggleMobileMenu()" aria-label="Toggle sidebar navigation">
         ☰
@@ -73,6 +58,24 @@
         <app-profile-icon *ngIf="isLoggedIn()"></app-profile-icon>
       </div>
     </header>
+
+    <div class="breadcrumb-bar" *ngIf="showSidebar">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <ng-container *ngFor="let crumb of getBreadcrumbItems(); let last = last">
+          <button
+            *ngIf="crumb.route"
+            type="button"
+            class="breadcrumb-link"
+            [class.breadcrumb-current]="last"
+            [attr.aria-current]="last ? 'page' : null"
+            (click)="navigateBreadcrumb(crumb.route)">
+            {{ crumb.label }}
+          </button>
+          <span *ngIf="!crumb.route" class="breadcrumb-current" [attr.aria-current]="last ? 'page' : null">{{ crumb.label }}</span>
+          <mat-icon *ngIf="!last" class="breadcrumb-separator" aria-hidden="true">chevron_right</mat-icon>
+        </ng-container>
+      </nav>
+    </div>
 
     <ng-template #popupMenuContent>
       <div class="popup-row" *ngFor="let row of menuPopupRows; let level = index">
