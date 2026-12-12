@@ -675,7 +675,14 @@ export class AppComponent implements OnInit, OnDestroy {
 
     const visit = (route: ActivatedRouteSnapshot): void => {
       const routeBreadcrumb = route.data['breadcrumb'];
-      if (Array.isArray(routeBreadcrumb)) {
+      if (typeof routeBreadcrumb === 'function') {
+        const resolvedBreadcrumb = routeBreadcrumb(route);
+        if (Array.isArray(resolvedBreadcrumb)) {
+          breadcrumbs = resolvedBreadcrumb.filter((item, index, items) =>
+            items.findIndex(candidate => candidate.label === item.label) === index
+          );
+        }
+      } else if (Array.isArray(routeBreadcrumb)) {
         breadcrumbs = (routeBreadcrumb as BreadcrumbItem[])
           .filter((item, index, items) =>
             items.findIndex(candidate => candidate.label === item.label) === index
