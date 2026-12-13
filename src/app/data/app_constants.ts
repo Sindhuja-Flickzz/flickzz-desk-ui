@@ -251,14 +251,6 @@ export const MENU_INFO: MenuItem[] = [
                 "route": "/settings",
                 "childSubMenus": [
                     {
-                        "subMenuId": 30101,
-                        "subMenuName": "Org Settings",
-                        "isActive": true,
-                        "enableForRoles": [USER_ROLES.ADMIN, USER_ROLES.ADMIN_AGENT],
-                        "route": "/settings",
-                        "childSubMenus": []
-                    },
-                    {
                         "subMenuId": 30102,
                         "subMenuName": "Business Partner",
                         "isActive": true,

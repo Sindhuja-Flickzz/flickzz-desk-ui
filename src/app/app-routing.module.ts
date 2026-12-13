@@ -42,6 +42,38 @@ import { ApprovalComponent } from './pages/approval/approval.component';
 import { ApprovalWorkflowSettingsComponent } from './pages/approval-workflow-settings/approval-workflow-settings.component';
 import { WorkitemComponent } from './pages/workitem/workitem.component';
 
+interface BreadcrumbRouteItem {
+  label: string;
+  route?: string;
+}
+
+const settingsBreadcrumb = (
+  categoryLabel?: string,
+  currentLabel?: string,
+  parentItems: BreadcrumbRouteItem[] = []
+): BreadcrumbRouteItem[] => [
+  { label: 'Settings', route: '/settings' },
+  { label: 'Organization', route: '/settings' },
+  { label: 'Organization Settings', route: '/settings' },
+  ...(categoryLabel
+    ? [{
+        label: categoryLabel,
+        route: `/settings?breadcrumb=${encodeURIComponent(categoryLabel)}`
+      }]
+    : []),
+  ...parentItems,
+  ...(currentLabel ? [{ label: currentLabel }] : [])
+];
+
+const organizationSettingsBreadcrumb = (
+  currentLabel?: string,
+  parentLabel?: string
+): BreadcrumbRouteItem[] => settingsBreadcrumb(
+  currentLabel || parentLabel ? 'Organisation Management' : undefined,
+  currentLabel,
+  parentLabel ? [{ label: parentLabel, route: '/company' }] : []
+);
+
 const routes: Routes = [
   {
     path: '',
@@ -65,7 +97,10 @@ const routes: Routes = [
   {
     path: 'settings',
     component: SettingsComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: {
+      breadcrumb: organizationSettingsBreadcrumb()
+    }
   },
   {
     path: 'system-audit',
@@ -80,32 +115,61 @@ const routes: Routes = [
   {
     path: 'calendar',
     component: CalendarComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: {
+      breadcrumb: organizationSettingsBreadcrumb('Calendar')
+    }
   },
   {
     path: 'variant',
     component: VariantComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: {
+      breadcrumb: settingsBreadcrumb('System Administration', 'Variant')
+    }
   },
   {
     path: 'templatecomponent',
     component: TemplatecomponentComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: {
+      breadcrumb: settingsBreadcrumb('System Administration', 'Template')
+    }
   },
   {
     path: 'calendar-type',
     component: CalendarTypeComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: {
+      breadcrumb: settingsBreadcrumb(
+        'Organisation Management',
+        'Calendar Type',
+        [{ label: 'Calendar', route: '/calendar' }]
+      )
+    }
   },
   {
     path: 'plant',
     component: PlantComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: {
+      breadcrumb: organizationSettingsBreadcrumb('Plant')
+    }
   },
   {
     path: 'request-approver',
     component: RequestApproverComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: {
+      breadcrumb: settingsBreadcrumb(
+        'System Administration',
+        'Create approver code',
+        [
+          { label: 'Configuration' },
+          { label: 'Approval configuration' }
+        ]
+      )
+    }
   },
   {
     path: 'project-builder',
@@ -150,7 +214,10 @@ const routes: Routes = [
   {
     path: 'number-range',
     component: NumberRangeComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: {
+      breadcrumb: settingsBreadcrumb('System Administration', 'Number Range')
+    }
   },
   {
     path: 'business-partner',
@@ -165,7 +232,10 @@ const routes: Routes = [
   {
     path: 'impact',
     component: ImpactComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: {
+      breadcrumb: settingsBreadcrumb('Service Management', 'Impact')
+    }
   },
   {
     path: 'ritm',
@@ -191,79 +261,124 @@ const routes: Routes = [
   {
     path: 'ritm-status',
     component: RitmStatusComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: {
+      breadcrumb: settingsBreadcrumb('Service Management', 'Status')
+    }
   },
   {
     path: 'skill',
     component: SkillComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: {
+      breadcrumb: settingsBreadcrumb('Resource Management', 'Skills')
+    }
   },
   {
     path: 'services',
     loadChildren: () => import('./pages/services/services.module').then(m => m.ServicesModule),
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: {
+      breadcrumb: settingsBreadcrumb('Resource Management', 'Services')
+    }
   },
   {
     path: 'work-item',
     component: WorkitemComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: {
+      breadcrumb: settingsBreadcrumb('Service Management', 'Work Items')
+    }
   },
   {
     path: 'request-type',
     component: RequestTypeComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: {
+      breadcrumb: settingsBreadcrumb('Service Management', 'Request Types')
+    }
   },
   {
     path: 'effort-type',
     loadComponent: () => import('./pages/effort-type/effort-type.component').then(m => m.EffortTypeComponent),
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: {
+      breadcrumb: settingsBreadcrumb('Resource Management', 'Effort Type')
+    }
   },
   {
     path: 'company',
     component: CompanyComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: {
+      breadcrumb: organizationSettingsBreadcrumb('Company')
+    }
   },
   {
     path: 'company/requestor',
     component: CompanyComponent,
     canActivate: [authGuard],
-    data: { type: 'requestor' }
+    data: {
+      type: 'requestor',
+      breadcrumb: organizationSettingsBreadcrumb('Requestor', 'Company')
+    }
   },
   {
     path: 'company/service-provider',
     component: CompanyComponent,
     canActivate: [authGuard],
-    data: { type: 'service-provider' }
+    data: {
+      type: 'service-provider',
+      breadcrumb: organizationSettingsBreadcrumb('Service Provider', 'Company')
+    }
   },
   {
     path: 'company/bp-assignment',
     component: BpAssignmentComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: {
+      breadcrumb: organizationSettingsBreadcrumb('BP Assignment', 'Company')
+    }
   },
   {
     path: 'company/manage-bp',
     component: ManageBpComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: {
+      breadcrumb: organizationSettingsBreadcrumb('Manage BP', 'Company')
+    }
   },
   {
     path: 'company/sla-type',
     component: SlaTypeComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: {
+      breadcrumb: organizationSettingsBreadcrumb('SLA Type', 'Company')
+    }
   },
   {
     path: 'company/category',
     component: CategoryComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: {
+      breadcrumb: organizationSettingsBreadcrumb('Category', 'Company')
+    }
   },
   {
     path: 'company/assignment',
     component: SupportCategoryComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: {
+      breadcrumb: organizationSettingsBreadcrumb('Assignment', 'Company')
+    }
   },
   {
     path: 'company/support-group',
     component: SupportGroupComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: {
+      breadcrumb: organizationSettingsBreadcrumb('Support Group', 'Company')
+    }
   },
   {
     path: 'config-approval',
@@ -278,7 +393,17 @@ const routes: Routes = [
   {
     path: 'approval-workflow',
     component: ApprovalWorkflowSettingsComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: {
+      breadcrumb: settingsBreadcrumb(
+        'System Administration',
+        'Create approval workflow',
+        [
+          { label: 'Configuration' },
+          { label: 'Approval configuration' }
+        ]
+      )
+    }
   },
   {
     path: 'notifications',
@@ -304,7 +429,10 @@ const routes: Routes = [
   {
     path: 'agent',
     component: AgentComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: {
+      breadcrumb: settingsBreadcrumb('Resource Management', 'Agent')
+    }
   },
   {
     path: 'enquiry/register',

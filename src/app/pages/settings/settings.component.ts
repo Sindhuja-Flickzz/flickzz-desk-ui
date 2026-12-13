@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { skip } from 'rxjs';
 
 interface SettingsTile {
   title: string;
@@ -71,9 +72,16 @@ export class SettingsComponent {
   private currentView: string | null = null;
   breadcrumbLabels = ['Organization Settings'];
 
-  constructor(private router: Router) {
+  constructor(
+    private router: Router,
+    private route: ActivatedRoute
+  ) {
     const navigationState = this.router.getCurrentNavigation()?.extras.state;
     this.restoreView(navigationState?.['settingsView'] ?? window.history.state?.settingsView);
+    this.restoreBreadcrumbView(this.route.snapshot.queryParamMap.get('breadcrumb'));
+    this.route.queryParamMap.pipe(skip(1)).subscribe(params => {
+      this.restoreBreadcrumbView(params.get('breadcrumb'));
+    });
   }
 
   get canGoBack(): boolean {
@@ -87,6 +95,11 @@ export class SettingsComponent {
       this.tiles = tile.children;
       this.currentView = tile.view ?? null;
       this.breadcrumbLabels.push(tile.title);
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { breadcrumb: tile.title },
+        queryParamsHandling: 'merge'
+      });
       return;
     }
 
@@ -103,6 +116,11 @@ export class SettingsComponent {
       this.tiles = previousTiles;
       this.currentView = this.viewStack.pop() ?? null;
       this.breadcrumbLabels.pop();
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { breadcrumb: null },
+        queryParamsHandling: 'merge'
+      });
     }
   }
 
@@ -167,5 +185,28 @@ export class SettingsComponent {
         this.breadcrumbLabels.push('Approval configuration');
       }
     }
+  }
+
+  private restoreBreadcrumbView(label: string | null): void {
+    this.navigationStack.splice(0);
+    this.viewStack.splice(0);
+    this.tiles = this.rootTiles;
+    this.currentView = null;
+    this.breadcrumbLabels = ['Organization Settings'];
+
+    if (!label) {
+      return;
+    }
+
+    const tile = this.rootTiles.find(item => item.title === label);
+    if (!tile?.children) {
+      return;
+    }
+
+    this.navigationStack.push(this.rootTiles);
+    this.viewStack.push(null);
+    this.tiles = tile.children;
+    this.currentView = tile.view ?? null;
+    this.breadcrumbLabels.push(tile.title);
   }
 }

@@ -11,19 +11,6 @@
       </button>
       <h1>Organization Settings</h1>
     </div> -->
-    <nav class="settings-breadcrumb" aria-label="Settings breadcrumb">
-      <ng-container *ngFor="let label of breadcrumbLabels; let i = index; let last = last">
-        <button
-          *ngIf="!last"
-          type="button"
-          class="settings-breadcrumb-link"
-          (click)="navigateBreadcrumb(i)">
-          {{ label }}
-        </button>
-        <span *ngIf="last" class="settings-breadcrumb-current" aria-current="page">{{ label }}</span>
-        <mat-icon *ngIf="!last" class="settings-breadcrumb-separator" aria-hidden="true">chevron_right</mat-icon>
-      </ng-container>
-    </nav>
     <p>Manage your organisation, service operations and system configuration</p>
   </header>
 

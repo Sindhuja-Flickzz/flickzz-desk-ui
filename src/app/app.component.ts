@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit, HostListener } from '@angular/core';
-import { NavigationEnd, Router } from '@angular/router';
+import { ActivatedRouteSnapshot, NavigationEnd, Router } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
 import { AuthenticationService } from './service/authentication.service';
 import { ThemeService } from './service/theme.service';
@@ -624,6 +624,11 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   getBreadcrumbItems(): BreadcrumbItem[] {
+    const routeBreadcrumb = this.getRouteBreadcrumbItems();
+    if (routeBreadcrumb?.length) {
+      return routeBreadcrumb;
+    }
+
     if (!this.currentUrl) {
       return [{ label: 'Home', route: '/home' }];
     }
@@ -663,6 +668,32 @@ export class AppComponent implements OnInit, OnDestroy {
 
   navigateBreadcrumb(route: string): void {
     void this.router.navigateByUrl(route);
+  }
+  
+  private getRouteBreadcrumbItems(): BreadcrumbItem[] | undefined {
+    let breadcrumbs: BreadcrumbItem[] | undefined;
+
+    const visit = (route: ActivatedRouteSnapshot): void => {
+      const routeBreadcrumb = route.data['breadcrumb'];
+      if (Array.isArray(routeBreadcrumb)) {
+        breadcrumbs = (routeBreadcrumb as BreadcrumbItem[])
+          .filter((item, index, items) =>
+            items.findIndex(candidate => candidate.label === item.label) === index
+          );
+      }
+
+      const queryBreadcrumb = route.queryParamMap.get('breadcrumb');
+      if (queryBreadcrumb && !breadcrumbs?.some(item => item.label === queryBreadcrumb)) {
+        breadcrumbs = [...(breadcrumbs || []), { label: queryBreadcrumb }];
+      }
+
+      for (const child of route.children) {
+        visit(child);
+      }
+    };
+
+    visit(this.router.routerState.snapshot.root);
+    return breadcrumbs;
   }
 
   private findFirstDescendantRoute(node: MenuNode): string | undefined {
