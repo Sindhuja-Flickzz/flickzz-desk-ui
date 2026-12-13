@@ -19,4 +19,13 @@ describe('AppComponent', () => {
     const app = fixture.componentInstance;
     expect(app).toBeTruthy();
   });
+
+  it('should show Home as the current breadcrumb on the home page', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    const app = fixture.componentInstance;
+    app.currentUrl = '/home';
+    app.allMenuTree = [{ id: 1, name: 'Home', route: '/home' }];
+
+    expect(app.getBreadcrumbItems()).toEqual([{ label: 'Home' }]);
+  });
 });
