@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, HostListener } from '@angular/core';
+import { Component, OnDestroy, OnInit, HostListener, Type } from '@angular/core';
 import { ActivatedRouteSnapshot, NavigationEnd, Router } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
 import { AuthenticationService } from './service/authentication.service';
@@ -43,6 +43,7 @@ export class AppComponent implements OnInit, OnDestroy {
   currentUrl = '';
   activeNodeId?: number;
   showSidebar = false;
+  newNavigationMenuComponent: Type<unknown> | null = null;
 
   isPopupOpen = false;
   isSettingsPopup = false;
@@ -83,6 +84,11 @@ export class AppComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit() {
+    void import('./shared/new-navigation/new-navigation-menu.component')
+      .then(module => {
+        this.newNavigationMenuComponent = module.NewNavigationMenuComponent;
+      });
+
     this.navigationHistory.initialize();
     const currentUrl = this.router.url;
     this.currentUrl = currentUrl;

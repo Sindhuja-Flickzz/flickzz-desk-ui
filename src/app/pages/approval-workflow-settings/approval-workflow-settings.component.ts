@@ -296,15 +296,8 @@ export class ApprovalWorkflowSettingsComponent implements OnInit {
     selectedDeclineStatus: number | string | null = null,
     selectedClarifyStatus: number | string | null = null
   ): void {
-    const workItemCode = this.workItems.find(item => item.itemId === workItemId)?.code;
-    if (!workItemCode) {
-      this.statuses = [];
-      this.submitError = 'Unable to load statuses: work item code is unavailable.';
-      return;
-    }
-
     this.isLoadingStatuses = true;
-    this.ritmService.getActiveStatuses(this.userOrgId, workItemCode).subscribe({
+    this.ritmService.getActiveStatuses(this.userOrgId, String(workItemId)).subscribe({
       next: response => {
         const data = response?.attributes ?? response ?? [];
         this.statuses = Array.isArray(data) ? data : [];

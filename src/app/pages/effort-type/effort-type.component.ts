@@ -15,6 +15,7 @@ import { USER_ROLES } from '../../data/app_constants';
 import { WorkItem } from '../../models/variant.model';
 import { VariantService } from '../../service/variant.service';
 import { ConfirmationDialogComponent, ConfirmationDialogData } from '../../shared/confirmation-dialog/confirmation-dialog.component';
+import { PreviousPageDirective } from '../../shared/previous-page.directive';
 
 interface EffortTypeAssignmentRow {
   assignmentId: number | null;
@@ -26,7 +27,14 @@ interface EffortTypeAssignmentRow {
 @Component({
   selector: 'app-effort-type',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, MatIconModule, MatPaginatorModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    MatIconModule,
+    MatPaginatorModule,
+    PreviousPageDirective
+  ],
   templateUrl: './effort-type.component.html',
   styleUrls: ['./effort-type.component.scss']
 })

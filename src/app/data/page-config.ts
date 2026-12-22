@@ -36,6 +36,11 @@ export const ADMIN_ROLES = [
 
 export const PAGE_CONFIGS: PageConfig[] = [
   {
+    pageKey: 'new-navigation',
+    route: 'navigation/:main/:submenu',
+    roles: ALL_ROLES
+  },
+  {
     pageKey: 'service-central',
     roles: ALL_ROLES,
     sidebar: {
@@ -228,6 +233,7 @@ export const PAGE_CONFIGS: PageConfig[] = [
   { pageKey: 'ritm-status', route: 'ritm-status', roles: ALL_ROLES },
   { pageKey: 'skill', route: 'skill', roles: ALL_ROLES },
   { pageKey: 'services', route: 'services', roles: ALL_ROLES },
+  { pageKey: 'role', route: 'role', roles: ALL_ROLES },
   { pageKey: 'work-item', route: 'work-item', roles: ALL_ROLES },
   { pageKey: 'request-type', route: 'request-type', roles: ALL_ROLES },
   { pageKey: 'effort-type', route: 'effort-type', roles: ALL_ROLES },

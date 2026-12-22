@@ -1,0 +1,120 @@
+<div class="role-page">
+  <div class="tabs">
+    <button type="button" class="save-btn header-back" routerLink="/settings" aria-label="Back to settings">
+      <mat-icon>chevron_left</mat-icon>
+    </button>
+    <button type="button" class="tab-btn" [class.active]="activeTab === 'create'" (click)="selectTab('create')">Create</button>
+    <button type="button" class="tab-btn" [class.active]="activeTab === 'list'" (click)="selectTab('list')">List</button>
+  </div>
+
+  <section *ngIf="activeTab === 'create'" class="panel">
+    <h2>Create Roles</h2>
+    <form [formGroup]="roleForm" (ngSubmit)="addRole()">
+      <div *ngIf="submitError" class="error-text" role="alert">✗ {{ submitError }}</div>
+      <div *ngIf="submitSuccess" class="success-text" role="status">✓ {{ submitSuccess }}</div>
+
+      <div class="field">
+        <label for="role-name">Role Name</label>
+        <div class="input-row">
+          <input id="role-name" type="text" formControlName="roleName" placeholder="Enter role name">
+          <button type="submit" class="add-btn">Add</button>
+        </div>
+        <span *ngIf="formError.roleName" class="error-text">{{ formError.roleName }}</span>
+      </div>
+    </form>
+
+    <div *ngIf="pendingRoles.length" class="pending-roles">
+      <h3>Roles to Create</h3>
+      <div class="search-container">
+        <input
+          type="search"
+          [(ngModel)]="pendingSearch"
+          placeholder="Search added roles..."
+          aria-label="Search roles to create">
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Role Name</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let role of filteredPendingRoles">
+              <td>{{ role.name }}</td>
+              <td class="action-buttons">
+                <button type="button" (click)="removePendingRole(role)" [attr.aria-label]="'Remove ' + role.name">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="filteredPendingRoles.length === 0">
+              <td colspan="2" class="empty-state">No matching roles.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="save-btn" (click)="onSave()" [disabled]="isSubmitting">
+        {{ isSubmitting ? 'Saving Roles...' : 'Save Roles' }}
+      </button>
+      <button type="button" class="reset-btn" (click)="resetForm()" [disabled]="isSubmitting">Reset</button>
+    </div>
+  </section>
+
+  <section *ngIf="activeTab === 'list'" class="panel">
+    <h2>Role List</h2>
+    <div *ngIf="submitError" class="error-text" role="alert">✗ {{ submitError }}</div>
+    <div *ngIf="submitSuccess" class="success-text" role="status">✓ {{ submitSuccess }}</div>
+    <div *ngIf="loadError" class="error-text" role="alert">{{ loadError }}</div>
+
+    <div class="search-container">
+      <input
+        type="search"
+        [(ngModel)]="roleSearch"
+        (ngModelChange)="filterRoles()"
+        placeholder="Search by role name..."
+        aria-label="Search roles">
+    </div>
+
+    <div *ngIf="loading" class="empty-state">Loading roles...</div>
+    <div *ngIf="!loading && !loadError" class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Role Name</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let role of getPaginatedRoles()">
+            <td>{{ role.roleName }}</td>
+            <td class="action-buttons">
+              <button
+                type="button"
+                (click)="onDeleteRole(role)"
+                [disabled]="deletingRoleId === role.roleId"
+                [attr.aria-label]="'Delete ' + role.roleName">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="filteredRoles.length === 0">
+            <td colspan="2" class="empty-state">No roles found.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <mat-paginator
+      [length]="totalRecords"
+      [pageSize]="pageSize"
+      [pageSizeOptions]="pageSizeOptions"
+      (page)="onPageChange($event)"
+      showFirstLastButtons>
+    </mat-paginator>
+  </section>
+</div>

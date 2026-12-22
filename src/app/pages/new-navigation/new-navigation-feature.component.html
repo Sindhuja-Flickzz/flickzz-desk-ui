@@ -1,0 +1,37 @@
+<div class="navigation-feature-page" *ngIf="!notFound && main && submenu && feature">
+  <nav class="navigation-breadcrumb" aria-label="Breadcrumb">
+    <a routerLink="/home">Home</a>
+    <mat-icon aria-hidden="true">chevron_right</mat-icon>
+    <span>{{ main.label }}</span>
+    <mat-icon aria-hidden="true">chevron_right</mat-icon>
+    <a [routerLink]="landingRoute">{{ submenu.label }}</a>
+    <mat-icon aria-hidden="true">chevron_right</mat-icon>
+    <span class="current">{{ feature.label }}</span>
+  </nav>
+
+  <header class="navigation-feature-header">
+    <span class="navigation-feature-icon">
+      <mat-icon>{{ feature.icon }}</mat-icon>
+    </span>
+    <div>
+      <span>{{ submenu.label }}</span>
+      <h1>{{ feature.label }}</h1>
+      <p>{{ feature.description }}</p>
+    </div>
+  </header>
+
+  <section class="navigation-feature-content">
+    <mat-icon>check_circle</mat-icon>
+    <div>
+      <h2>Feature destination</h2>
+      <p>This destination is ready for the corresponding application workflow.</p>
+    </div>
+  </section>
+</div>
+
+<div class="navigation-not-found" *ngIf="notFound">
+  <mat-icon>error_outline</mat-icon>
+  <h1>Feature not found</h1>
+  <p>The requested feature is not configured.</p>
+  <a routerLink="/home">Return to Home</a>
+</div>

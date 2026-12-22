@@ -96,6 +96,20 @@ const routes: Routes = [
     canActivate: [authGuard, permissionGuard]
   },
   {
+    path: 'navigation/:main/:submenu',
+    loadComponent: () => import('./pages/new-navigation/new-navigation-landing.component')
+      .then(m => m.NewNavigationLandingComponent),
+    canActivate: [authGuard, permissionGuard],
+    data: { pageKey: 'new-navigation' }
+  },
+  {
+    path: 'navigation/:main/:submenu/:feature',
+    loadComponent: () => import('./pages/new-navigation/new-navigation-feature.component')
+      .then(m => m.NewNavigationFeatureComponent),
+    canActivate: [authGuard, permissionGuard],
+    data: { pageKey: 'new-navigation' }
+  },
+  {
     path: 'settings',
     component: SettingsComponent,
     canActivate: [authGuard, permissionGuard],
@@ -282,6 +296,14 @@ const routes: Routes = [
     canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: settingsBreadcrumb('Resource Management', 'Services')
+    }
+  },
+  {
+    path: 'role',
+    loadChildren: () => import('./pages/role/role.module').then(m => m.RoleModule),
+    canActivate: [authGuard, permissionGuard],
+    data: {
+      breadcrumb: settingsBreadcrumb('Resource Management', 'Role')
     }
   },
   {

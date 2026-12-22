@@ -29,6 +29,7 @@ export class SettingsComponent {
       children: [
         { title: 'Services', route: '/services' },
         { title: 'Skills', route: '/skill' },
+        { title: 'Role', route: '/role' },
         { title: 'Agent', route: '/agent' },
         { title: 'Effort Type', route: '/effort-type' }
       ]

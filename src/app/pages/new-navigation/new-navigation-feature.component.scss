@@ -1,0 +1,138 @@
+.navigation-feature-page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px;
+  color: #00246b;
+}
+
+.navigation-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 22px;
+  color: #6b7896;
+  font-size: 13px;
+}
+
+.navigation-breadcrumb a {
+  color: #4b63a3;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.navigation-breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.navigation-breadcrumb mat-icon {
+  width: 17px;
+  height: 17px;
+  font-size: 17px;
+}
+
+.navigation-breadcrumb .current {
+  color: #00246b;
+  font-weight: 800;
+}
+
+.navigation-feature-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid #dce3ef;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+
+.navigation-feature-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  flex: 0 0 58px;
+  border-radius: 12px;
+  background: #edf2fb;
+}
+
+.navigation-feature-icon mat-icon {
+  width: 32px;
+  height: 32px;
+  font-size: 32px;
+}
+
+.navigation-feature-header span,
+.navigation-feature-header h1,
+.navigation-feature-header p {
+  margin: 0;
+}
+
+.navigation-feature-header > div > span {
+  color: #6b7896;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.navigation-feature-header h1 {
+  margin: 3px 0 5px;
+  font-size: 28px;
+}
+
+.navigation-feature-header p {
+  color: #53627e;
+}
+
+.navigation-feature-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 20px;
+  border: 1px solid #dce3ef;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.navigation-feature-content h2,
+.navigation-feature-content p {
+  margin: 0;
+}
+
+.navigation-feature-content p {
+  margin-top: 4px;
+  color: #65728d;
+}
+
+.navigation-not-found {
+  max-width: 540px;
+  margin: 80px auto;
+  padding: 30px;
+  border: 1px solid #dce3ef;
+  border-radius: 12px;
+  background: #fff;
+  text-align: center;
+}
+
+.navigation-not-found a {
+  color: #00246b;
+  font-weight: 700;
+}
+
+@media (max-width: 620px) {
+  .navigation-feature-page {
+    padding: 16px;
+  }
+
+  .navigation-feature-header {
+    align-items: flex-start;
+    padding: 16px;
+  }
+
+  .navigation-feature-header h1 {
+    font-size: 23px;
+  }
+}
