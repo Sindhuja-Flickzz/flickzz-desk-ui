@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, HostListener } from '@angular/core';
+import { Component, OnDestroy, OnInit, HostListener, Type } from '@angular/core';
 import { ActivatedRouteSnapshot, NavigationEnd, Router } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
 import { AuthenticationService } from './service/authentication.service';
@@ -7,7 +7,8 @@ import { NotificationService } from './service/notification.service';
 import { NotificationOverlayService } from './service/notification-overlay.service';
 import { NavigationHistoryService } from './service/navigation-history.service';
 import { MenuItem } from './models/menu';
-import { MENU_INFO, SETTINGS_MENU_INFO, APP_CONSTANTS } from './data/app_constants';
+import { APP_CONSTANTS } from './data/app_constants';
+import { PermissionService } from './service/permission.service';
 
 export interface MenuNode {
   id: number;
@@ -42,6 +43,7 @@ export class AppComponent implements OnInit, OnDestroy {
   currentUrl = '';
   activeNodeId?: number;
   showSidebar = false;
+  newNavigationMenuComponent: Type<unknown> | null = null;
 
   isPopupOpen = false;
   isSettingsPopup = false;
@@ -77,10 +79,16 @@ export class AppComponent implements OnInit, OnDestroy {
     public themeService: ThemeService,
     private notificationService: NotificationService,
     private notificationOverlayService: NotificationOverlayService,
-    private navigationHistory: NavigationHistoryService
+    private navigationHistory: NavigationHistoryService,
+    private permissionService: PermissionService
   ) {}
 
   ngOnInit() {
+    void import('./shared/new-navigation/new-navigation-menu.component')
+      .then(module => {
+        this.newNavigationMenuComponent = module.NewNavigationMenuComponent;
+      });
+
     this.navigationHistory.initialize();
     const currentUrl = this.router.url;
     this.currentUrl = currentUrl;
@@ -209,10 +217,12 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   loadMenu() {
-    this.menuItems = this.filterMenuByRole(MENU_INFO, this.getCurrentUserRole()) as MenuItem[];
+    this.menuItems = this.permissionService.getSidebarItems();
     this.allMenuTree = this.menuItems.map(m => this.normalizeToNode(m));
     this.menuTree = [...this.allMenuTree];
-    this.settingsMenuTree = SETTINGS_MENU_INFO.map(item => this.normalizeToNode(item));
+    this.settingsMenuTree = this.menuItems
+      .filter(item => item.menuName === 'Settings')
+      .map(item => this.normalizeToNode(item));
 
     const settingsNode = this.findNodeByName(this.allMenuTree, 'Settings');
     this.settingsNodeId = settingsNode?.id;
@@ -517,10 +527,12 @@ export class AppComponent implements OnInit, OnDestroy {
     this.authService.logout({ refreshToken }).subscribe({
       next: () => {
         localStorage.clear();
+        sessionStorage.clear();
         this.router.navigate(['login']);
       },
       error: () => {
         localStorage.clear();
+        sessionStorage.clear();
         this.router.navigate(['login']);
       }
     });
@@ -564,39 +576,6 @@ export class AppComponent implements OnInit, OnDestroy {
     return undefined;
   }
 
-  private getCurrentUserRole(): string | null {
-    const role = localStorage.getItem('userRole');
-    return role ? role.trim() : null;
-  }
-
-  private isMenuVisibleForRole(item: { enableForRoles?: string[] }, role: string | null): boolean {
-    if (!item.enableForRoles || !item.enableForRoles.length) {
-      return true;
-    }
-    return role !== null && item.enableForRoles.includes(role);
-  }
-
-  private filterMenuByRole(
-    items: any[],
-    role: string | null
-  ): any[] {
-    return items
-      .filter(item => item.isActive !== false && this.isMenuVisibleForRole(item, role))
-      .map(item => {
-        const filteredItem = { ...item } as any;
-
-        if (Array.isArray(item.subMenus)) {
-          filteredItem.subMenus = this.filterMenuByRole(item.subMenus, role);
-        }
-
-        if (Array.isArray(item.childSubMenus)) {
-          filteredItem.childSubMenus = this.filterMenuByRole(item.childSubMenus, role);
-        }
-
-        return filteredItem;
-      });
-  }
-
   enterSettingsMode(settingsNode?: MenuNode) {
     const settingsRoot = settingsNode || this.findNodeByName(this.allMenuTree, 'Settings');
     if (!settingsRoot) { return; }
@@ -629,6 +608,11 @@ export class AppComponent implements OnInit, OnDestroy {
       return routeBreadcrumb;
     }
 
+    const cleanUrl = this.currentUrl.split(/[?#]/)[0];
+    if (cleanUrl === '/home') {
+      return [{ label: 'Home' }];
+    }
+
     if (!this.currentUrl) {
       return [{ label: 'Home', route: '/home' }];
     }
@@ -645,14 +629,9 @@ export class AppComponent implements OnInit, OnDestroy {
       }));
     }
 
-    const cleanUrl = this.currentUrl.split(/[?#]/)[0];
     const segments = cleanUrl.split('/').filter(Boolean);
 
     if (!segments.length) {
-      return [{ label: 'Home', route: '/home' }];
-    }
-
-    if (segments.length === 1 && segments[0] === 'home') {
       return [{ label: 'Home', route: '/home' }];
     }
 
@@ -675,7 +654,14 @@ export class AppComponent implements OnInit, OnDestroy {
 
     const visit = (route: ActivatedRouteSnapshot): void => {
       const routeBreadcrumb = route.data['breadcrumb'];
-      if (Array.isArray(routeBreadcrumb)) {
+      if (typeof routeBreadcrumb === 'function') {
+        const resolvedBreadcrumb = routeBreadcrumb(route);
+        if (Array.isArray(resolvedBreadcrumb)) {
+          breadcrumbs = resolvedBreadcrumb.filter((item, index, items) =>
+            items.findIndex(candidate => candidate.label === item.label) === index
+          );
+        }
+      } else if (Array.isArray(routeBreadcrumb)) {
         breadcrumbs = (routeBreadcrumb as BreadcrumbItem[])
           .filter((item, index, items) =>
             items.findIndex(candidate => candidate.label === item.label) === index

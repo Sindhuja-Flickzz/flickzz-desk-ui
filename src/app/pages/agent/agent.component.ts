@@ -12,6 +12,8 @@ import { CompanyMaster, CountryMaster } from '../../models/company-master';
 import { SkillMaster } from '../../models/skill-master';
 import { CityMaster, LanguageMaster } from '../../models/city-master';
 import { ConfirmationDialogComponent, ConfirmationDialogData } from '../../shared/confirmation-dialog/confirmation-dialog.component';
+import { RoleService } from '../../service/role.service';
+import { RoleMaster } from '../../models/role-master';
 
 @Component({
   selector: 'app-agent',
@@ -31,6 +33,7 @@ export class AgentComponent implements OnInit {
   countries: CountryMaster[] = [];
   cities: CityMaster[] = [];
   languages: LanguageMaster[] = [];
+  roles: RoleMaster[] = [];
   suggestedSkills: SkillMaster[] = [];
   filteredSkills: SkillMaster[] = [];
   selectedSkill: SkillMaster | null = null;
@@ -69,6 +72,7 @@ export class AgentComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private agentService: AgentService,
+    private roleService: RoleService,
     private dialog: MatDialog,
     private router: Router
   ) {
@@ -77,11 +81,13 @@ export class AgentComponent implements OnInit {
       agentName: ['', [Validators.required, Validators.pattern(this.alphanumericPattern)]],
       mailId: ['', [Validators.required, Validators.email]],
       accessId: ['', Validators.required],
+      roleId: [null, Validators.required],
       countryCode: ['', Validators.required],
       phoneNumber: ['', [Validators.required, Validators.pattern('^[0-9]+$')]],
       // orgId: [null, Validators.required],
       calendarId: [null, Validators.required],
-      dailyCapacity: ['', Validators.required],
+      dailyCapacityHours: [0, [Validators.required, Validators.min(0), Validators.max(23)]],
+      dailyCapacityMinutes: [0, [Validators.required, Validators.min(0), Validators.max(59)]],
       countryId: [null, Validators.required],
       cityId: [null, Validators.required],
       languageName: [''],
@@ -180,6 +186,19 @@ export class AgentComponent implements OnInit {
       },
       error: () => {
         this.languages = [];
+      }
+    });
+
+    this.roleService.getAllRoles(Number(this.userOrgId)).subscribe({
+      next: (response) => {
+        this.roles = Array.isArray(response) ? response : response.attributes || [];
+        this.roles = this.roles
+          .filter(role => role.isActive !== false)
+          .map(role => ({ ...role, roleId: role.roleId || role.id || 0 }));
+        this.setDefaultRole();
+      },
+      error: () => {
+        this.roles = [];
       }
     });
 
@@ -361,7 +380,14 @@ export class AgentComponent implements OnInit {
     this.localTime = '';
     this.setDefaultOrganizationAndCalendar();
     this.setDefaultCountry();
-    this.agentForm.patchValue({ languageIds: [], languageName: '' });
+    this.agentForm.patchValue({
+      roleId: null,
+      dailyCapacityHours: 0,
+      dailyCapacityMinutes: 0,
+      languageIds: [],
+      languageName: ''
+    });
+    this.setDefaultRole();
   }
 
   addSkill(): void {
@@ -484,6 +510,31 @@ export class AgentComponent implements OnInit {
     return agent.languages?.map(lang => lang.language?.languageName).filter((name): name is string => !!name) || [];
   }
 
+  getAgentRoleName(agent: AgentMaster): string {
+    if (agent.organizationRole?.roleName) {
+      return agent.organizationRole.roleName;
+    }
+    if (agent.organizationRoles?.length) {
+      return agent.organizationRoles
+        .map(role => role.roleName)
+        .filter((name): name is string => !!name)
+        .join(', ');
+    }
+    if (agent.roles?.length) {
+      return agent.roles
+        .map(role => role.roleName)
+        .filter((name): name is string => !!name)
+        .join(', ');
+    }
+    if (agent.roleIds?.length) {
+      return agent.roleIds
+        .map(roleId => this.roles.find(role => role.roleId === roleId)?.roleName)
+        .filter((name): name is string => !!name)
+        .join(', ');
+    }
+    return '';
+  }
+
   removeLanguage(index: number): void {
     this.selectedLanguages.splice(index, 1);
     this.agentForm.patchValue({
@@ -547,6 +598,9 @@ export class AgentComponent implements OnInit {
       if (key === 'agentName' && field?.hasError('pattern')) {
         this.formError[key] = 'Agent Name can contain only letters and numbers';
       }
+      if (key === 'roleId' && field?.hasError('required')) {
+        this.formError[key] = 'Role is required';
+      }
       if (key === 'skillName' && field?.hasError('pattern')) {
         this.formError[key] = 'Skill name can contain only letters and numbers';
       }
@@ -555,6 +609,12 @@ export class AgentComponent implements OnInit {
       }
       if (key === 'experienceMonths' && (field?.hasError('min') || field?.hasError('max'))) {
         this.formError[key] = 'Months must be between 0 and 11';
+      }
+      if (key === 'dailyCapacityHours' && (field?.hasError('min') || field?.hasError('max'))) {
+        this.formError[key] = 'Hours must be between 0 and 23';
+      }
+      if (key === 'dailyCapacityMinutes' && (field?.hasError('min') || field?.hasError('max'))) {
+        this.formError[key] = 'Minutes must be between 0 and 59';
       }
     });
 
@@ -583,6 +643,7 @@ export class AgentComponent implements OnInit {
       agentName: this.agentForm.value.agentName,
       mailId: this.agentForm.value.mailId,
       accessId: this.agentForm.value.accessId,
+      roleIds: this.agentForm.value.roleId ? [Number(this.agentForm.value.roleId)] : [],
       phoneCode: this.selectedCountry ? this.selectedCountry.phoneCode : '',
       phoneNumber: this.agentForm.value.phoneNumber,
       orgId: Number(this.userOrgId),
@@ -657,11 +718,13 @@ export class AgentComponent implements OnInit {
     if (currentValue.agentName !== this.originalFormValue.agentName ||
         currentValue.mailId !== this.originalFormValue.mailId ||
         currentValue.accessId !== this.originalFormValue.accessId ||
+        currentValue.roleId !== this.originalFormValue.roleId ||
         currentValue.countryCode !== this.originalFormValue.countryCode ||
         currentValue.phoneNumber !== this.originalFormValue.phoneNumber ||
         // currentValue.orgId !== this.originalFormValue.orgId ||
         currentValue.calendarId !== this.originalFormValue.calendarId ||
-        currentValue.dailyCapacity !== this.originalFormValue.dailyCapacity ||
+        currentValue.dailyCapacityHours !== this.originalFormValue.dailyCapacityHours ||
+        currentValue.dailyCapacityMinutes !== this.originalFormValue.dailyCapacityMinutes ||
         currentValue.countryId !== this.originalFormValue.countryId ||
         currentValue.cityId !== this.originalFormValue.cityId ||
         !this.areArraysEqual(currentValue.languageIds, this.originalFormValue.languageIds)) {
@@ -687,11 +750,13 @@ export class AgentComponent implements OnInit {
       agentName: formValue.agentName,
       mailId: formValue.mailId,
       accessId: formValue.accessId,
+      roleId: formValue.roleId ? Number(formValue.roleId) : null,
       countryCode: formValue.countryCode,
       phoneNumber: formValue.phoneNumber,
       orgId: formValue.orgId,
       calendarId: formValue.calendarId,
-      dailyCapacity: formValue.dailyCapacity,
+      dailyCapacityHours: formValue.dailyCapacityHours,
+      dailyCapacityMinutes: formValue.dailyCapacityMinutes,
       countryId: formValue.countryId,
       cityId: formValue.cityId,
       languageIds: Array.isArray(formValue.languageIds) ? formValue.languageIds : [],
@@ -699,24 +764,39 @@ export class AgentComponent implements OnInit {
     };
   }
 
-  private formatDailyCapacity(value: string | number | undefined): string {
+  private formatDailyCapacity(value: string | number | undefined): { hours: number; minutes: number } {
     if (value == null || value === '') {
-      return '';
+      return { hours: 0, minutes: 0 };
     }
 
-    if (typeof value === 'string' && /^\d{1,2}:\d{1,2}$/.test(value)) {
-      const [hours, minutes] = value.split(':');
-      return `${hours.padStart(2, '0')}:${minutes.padStart(2, '0')}`;
+    if (typeof value === 'string') {
+      const match = value.trim().match(/^(\d{1,2}):(\d{1,2})$/);
+      if (match) {
+        return {
+          hours: Number(match[1]),
+          minutes: Number(match[2])
+        };
+      }
     }
 
-    const capacityInMinutes = Math.round(Number(value) * 60);
-    const hours = Math.floor(capacityInMinutes / 60);
-    const minutes = capacityInMinutes % 60;
-    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+    const numericValue = Number(value);
+    if (!Number.isFinite(numericValue) || numericValue < 0) {
+      return { hours: 0, minutes: 0 };
+    }
+
+    const capacityInMinutes = numericValue >= 60
+      ? Math.round(numericValue)
+      : Math.round(numericValue * 60);
+
+    return {
+      hours: Math.floor(capacityInMinutes / 60),
+      minutes: capacityInMinutes % 60
+    };
   }
 
   private getDailyCapacityDecimal(): number {
-    const [hours, minutes] = String(this.agentForm.value.dailyCapacity).split(':').map(Number);
+    const hours = Number(this.agentForm.value.dailyCapacityHours) || 0;
+    const minutes = Number(this.agentForm.value.dailyCapacityMinutes) || 0;
     return hours + minutes / 60;
   }
 
@@ -743,25 +823,42 @@ export class AgentComponent implements OnInit {
           months: m.experienceMonths ?? m.skill?.experienceMonths ?? 0
         })).filter((s: any) => s.name);
 
+        const selectedRoleId = agent.roleIds?.length
+          ? Number(agent.roleIds[0])
+          : agent.organizationRole?.roleId
+            ? Number(agent.organizationRole.roleId)
+            : agent.organizationRoles?.length
+            ? Number(agent.organizationRoles[0].roleId ?? agent.organizationRoles[0].id)
+            : agent.roles?.length
+              ? Number(agent.roles[0].roleId ?? agent.roles[0].id)
+              : null;
+        const selectedCityId = agent.city?.cityId ?? null;
+        const selectedCountryId = agent.country?.countryId
+          ?? agent.city?.country?.countryId
+          ?? null;
+        const capacity = this.formatDailyCapacity(agent.dailyCapacity);
+
         this.agentForm.patchValue({
           agentId: agent.agentId,
           agentName: agent.agentName,
           mailId: agent.mailId,
           accessId: agent.accessId,
+          roleId: selectedRoleId,
           phone: agent.phone,
           // orgId: agent.organization?.companyId || null,
           calendarId: agent.calendar?.calendarId || null,
-          dailyCapacity: this.formatDailyCapacity(agent.dailyCapacity),
-          countryId: agent.country?.countryId || null,
-          cityId: agent.city?.cityId || null,
+          dailyCapacityHours: capacity.hours,
+          dailyCapacityMinutes: capacity.minutes,
+          countryId: selectedCountryId,
+          cityId: selectedCityId,
           languageIds: agent.languages?.map(l => l.language?.languageId).filter((id): id is number => id !== undefined) || [],
           languageName: ''
         });
         this.selectedLanguages = agent.languages?.map(l => l.language).filter((lang): lang is LanguageMaster => !!lang) || [];
 
         // Load cities if country is selected, then restore city/time
-        if (agent.country?.countryId) {
-          this.onLocationCountrySelect(agent.country.countryId, agent.city.cityId);
+        if (selectedCountryId) {
+          this.onLocationCountrySelect(selectedCountryId, selectedCityId ?? undefined, agent.city);
         }
 
         // Parse phone number for editing
@@ -833,6 +930,7 @@ export class AgentComponent implements OnInit {
         return agent.agentName.toLowerCase().includes(term) ||
           (agent.mailId && agent.mailId.toLowerCase().includes(term)) ||
           (agent.phone && agent.phone.toLowerCase().includes(term)) ||
+          this.getAgentRoleName(agent).toLowerCase().includes(term) ||
           (agent.country?.countryName && agent.country.countryName.toLowerCase().includes(term)) ||
           (agent.city?.cityName && agent.city.cityName.toLowerCase().includes(term)) ||
           languageText.includes(term);
@@ -872,6 +970,13 @@ export class AgentComponent implements OnInit {
     // orgId: '',
     calendarId: ''
     });
+  }
+
+  setDefaultRole(): void {
+    if (this.isEditMode) {
+      return;
+    }
+    this.agentForm.patchValue({ roleId: '' });
   }
 
   setDefaultCountry(): void {
@@ -969,12 +1074,22 @@ export class AgentComponent implements OnInit {
     return this.countries.find(c => c[nameString as keyof CountryMaster] === code);
   }
 
-  onLocationCountrySelect(countryId: number, selectedCityId?: number): void {
+  onLocationCountrySelect(countryId: number, selectedCityId?: number, selectedCity?: CityMaster): void {
     this.clearLocalTimeInterval();
     this.selectedTimezone = null;
     this.agentService.getCityListByCountry(countryId).subscribe({
       next: (response) => {
         this.cities = (response as any).attributes || [];
+
+        if (selectedCity?.cityId) {
+          const cityIndex = this.cities.findIndex(city => city.cityId === selectedCity.cityId);
+          if (cityIndex >= 0) {
+            this.cities[cityIndex] = { ...this.cities[cityIndex], ...selectedCity };
+          } else {
+            this.cities = [...this.cities, selectedCity];
+          }
+        }
+
         this.selectedCity = null;
         this.localTime = '';
         this.agentForm.patchValue({ cityId: '' }, { emitEvent: false });

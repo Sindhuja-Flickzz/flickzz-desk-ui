@@ -10,6 +10,7 @@ export interface AgentRequest {
   agentName: string;
   mailId: string;
   accessId: string;
+  roleIds: number[];
   phoneCode: string;
   phoneNumber: string;  
   orgId: number;
@@ -39,6 +40,10 @@ export interface AgentMaster {
   agentName: string;
   mailId: string;
   accessId: string;
+  roleIds?: number[];
+  roles?: Array<{ id?: number; roleId?: number; roleName?: string }>;
+  organizationRoles?: Array<{ roleId?: number; id?: number; roleName?: string }>;
+  organizationRole?: { roleId?: number; id?: number; roleName?: string };
   phone: string;
   phoneCode: string;
   phoneNumber: string;

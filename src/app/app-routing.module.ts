@@ -34,6 +34,7 @@ import { SupportGroupComponent } from './pages/support-group/support-group.compo
 import { SupportCategoryComponent } from './pages/support-category/support-category.component';
 import { ConfigApprovalComponent } from './pages/config-approval/config-approval.component';
 import { authGuard } from './service/auth/auth.guard';
+import { permissionGuard } from './service/auth/permission.guard';
 import { HomeComponent } from './pages/home/home.component';
 import { MyTicketsComponent } from './pages/my-tickets/my-tickets.component';
 import { GroupRitmComponent } from './pages/group-ritm/group-ritm.component';
@@ -87,35 +88,50 @@ const routes: Routes = [
   {
     path: 'welcome',
     component: WelcomeComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard, permissionGuard]
   },
   {
     path: 'home',
     component: HomeComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard, permissionGuard]
+  },
+  {
+    path: 'navigation/:main/:submenu',
+    loadComponent: () => import('./pages/new-navigation/new-navigation-landing.component')
+      .then(m => m.NewNavigationLandingComponent),
+    canActivate: [authGuard, permissionGuard],
+    data: { pageKey: 'new-navigation' }
+  },
+  {
+    path: 'navigation/:main/:submenu/:feature',
+    loadComponent: () => import('./pages/new-navigation/new-navigation-feature.component')
+      .then(m => m.NewNavigationFeatureComponent),
+    canActivate: [authGuard, permissionGuard],
+    data: { pageKey: 'new-navigation' }
   },
   {
     path: 'settings',
     component: SettingsComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
+      pageKey: 'settings-page',
       breadcrumb: organizationSettingsBreadcrumb()
     }
   },
   {
     path: 'system-audit',
     loadComponent: () => import('./pages/system-audit/system-audit.component').then(m => m.SystemAuditComponent),
-    canActivate: [authGuard]
+    canActivate: [authGuard, permissionGuard]
   },
   {
     path: 'profile',
     component: ProfileComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard, permissionGuard]
   },
   {
     path: 'calendar',
     component: CalendarComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: organizationSettingsBreadcrumb('Calendar')
     }
@@ -123,7 +139,7 @@ const routes: Routes = [
   {
     path: 'variant',
     component: VariantComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: settingsBreadcrumb('System Administration', 'Variant')
     }
@@ -131,7 +147,7 @@ const routes: Routes = [
   {
     path: 'templatecomponent',
     component: TemplatecomponentComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: settingsBreadcrumb('System Administration', 'Template')
     }
@@ -139,7 +155,7 @@ const routes: Routes = [
   {
     path: 'calendar-type',
     component: CalendarTypeComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: settingsBreadcrumb(
         'Organisation Management',
@@ -151,7 +167,7 @@ const routes: Routes = [
   {
     path: 'plant',
     component: PlantComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: organizationSettingsBreadcrumb('Plant')
     }
@@ -159,7 +175,7 @@ const routes: Routes = [
   {
     path: 'request-approver',
     component: RequestApproverComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: settingsBreadcrumb(
         'System Administration',
@@ -174,47 +190,47 @@ const routes: Routes = [
   {
     path: 'project-builder',
     component: ProjectBuilderComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard, permissionGuard]
   },
   {
     path: 'project-status',
     component: ProjectStatusComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard, permissionGuard]
   },
   {
     path: 'project-status/epic',
     component: ProjectStatusEpicDetailComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard, permissionGuard]
   },
   {
     path: 'project-status/epic/:epicId',
     component: ProjectStatusEpicDetailComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard, permissionGuard]
   },
   {
     path: 'project-status/story/:storyId',
     component: ProjectStatusEpicDetailComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard, permissionGuard]
   },
   {
     path: 'project-status/task/:taskId',
     component: ProjectStatusEpicDetailComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard, permissionGuard]
   },
   {
     path: 'project-status/item/:itemType/:itemId',
     component: ProjectStatusEpicDetailComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard, permissionGuard]
   },
   // {
   //   path: 'project-builder/:projectId',
   //   component: ProjectTimelineGanttComponent,
-  //   canActivate: [authGuard]
+  //   canActivate: [authGuard, permissionGuard]
   // },
   {
     path: 'number-range',
     component: NumberRangeComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: settingsBreadcrumb('System Administration', 'Number Range')
     }
@@ -222,17 +238,17 @@ const routes: Routes = [
   {
     path: 'business-partner',
     component: BusinessPartnerComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard, permissionGuard]
   },
   {
     path: 'priority',
     component: PriorityComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard, permissionGuard]
   },
   {
     path: 'impact',
     component: ImpactComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: settingsBreadcrumb('Service Management', 'Impact')
     }
@@ -240,28 +256,28 @@ const routes: Routes = [
   {
     path: 'ritm',
     component: TicketComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: { requestType: 'RITM' }
   },
   {
     path: 'ticket/:requestType',
     component: TicketComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard, permissionGuard]
   },
   {
     path: 'ticket',
     component: TicketComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard, permissionGuard]
   },
   {
     path: 'ritm-subtask',
     loadChildren: () => import('./pages/ritm/ritm-subtask.module').then(m => m.RitmSubtaskModule),
-    canActivate: [authGuard]
+    canActivate: [authGuard, permissionGuard]
   },
   {
     path: 'ritm-status',
     component: RitmStatusComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: settingsBreadcrumb('Service Management', 'Status')
     }
@@ -269,7 +285,7 @@ const routes: Routes = [
   {
     path: 'skill',
     component: SkillComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: settingsBreadcrumb('Resource Management', 'Skills')
     }
@@ -277,15 +293,23 @@ const routes: Routes = [
   {
     path: 'services',
     loadChildren: () => import('./pages/services/services.module').then(m => m.ServicesModule),
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: settingsBreadcrumb('Resource Management', 'Services')
     }
   },
   {
+    path: 'role',
+    loadChildren: () => import('./pages/role/role.module').then(m => m.RoleModule),
+    canActivate: [authGuard, permissionGuard],
+    data: {
+      breadcrumb: settingsBreadcrumb('Resource Management', 'Role')
+    }
+  },
+  {
     path: 'work-item',
     component: WorkitemComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: settingsBreadcrumb('Service Management', 'Work Items')
     }
@@ -293,7 +317,7 @@ const routes: Routes = [
   {
     path: 'request-type',
     component: RequestTypeComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: settingsBreadcrumb('Service Management', 'Request Types')
     }
@@ -301,7 +325,7 @@ const routes: Routes = [
   {
     path: 'effort-type',
     loadComponent: () => import('./pages/effort-type/effort-type.component').then(m => m.EffortTypeComponent),
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: settingsBreadcrumb('Resource Management', 'Effort Type')
     }
@@ -309,7 +333,7 @@ const routes: Routes = [
   {
     path: 'company',
     component: CompanyComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: organizationSettingsBreadcrumb('Company')
     }
@@ -317,7 +341,7 @@ const routes: Routes = [
   {
     path: 'company/requestor',
     component: CompanyComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       type: 'requestor',
       breadcrumb: organizationSettingsBreadcrumb('Requestor', 'Company')
@@ -326,7 +350,7 @@ const routes: Routes = [
   {
     path: 'company/service-provider',
     component: CompanyComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       type: 'service-provider',
       breadcrumb: organizationSettingsBreadcrumb('Service Provider', 'Company')
@@ -335,7 +359,7 @@ const routes: Routes = [
   {
     path: 'company/bp-assignment',
     component: BpAssignmentComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: organizationSettingsBreadcrumb('BP Assignment', 'Company')
     }
@@ -343,7 +367,7 @@ const routes: Routes = [
   {
     path: 'company/manage-bp',
     component: ManageBpComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: organizationSettingsBreadcrumb('Manage BP', 'Company')
     }
@@ -351,7 +375,7 @@ const routes: Routes = [
   {
     path: 'company/sla-type',
     component: SlaTypeComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: organizationSettingsBreadcrumb('SLA Type', 'Company')
     }
@@ -359,7 +383,7 @@ const routes: Routes = [
   {
     path: 'company/category',
     component: CategoryComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: organizationSettingsBreadcrumb('Category', 'Company')
     }
@@ -367,7 +391,7 @@ const routes: Routes = [
   {
     path: 'company/assignment',
     component: SupportCategoryComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: organizationSettingsBreadcrumb('Assignment', 'Company')
     }
@@ -375,7 +399,7 @@ const routes: Routes = [
   {
     path: 'company/support-group',
     component: SupportGroupComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: organizationSettingsBreadcrumb('Support Group', 'Company')
     }
@@ -383,17 +407,17 @@ const routes: Routes = [
   {
     path: 'config-approval',
     component: ConfigApprovalComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard, permissionGuard]
   },
   {
     path: 'approval',
     component: ApprovalComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard, permissionGuard]
   },
   {
     path: 'approval-workflow',
     component: ApprovalWorkflowSettingsComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: settingsBreadcrumb(
         'System Administration',
@@ -408,28 +432,28 @@ const routes: Routes = [
   {
     path: 'notifications',
     loadComponent: () => import('./pages/notification-center/notification-center.component').then(m => m.NotificationCenterComponent),
-    canActivate: [authGuard]
+    canActivate: [authGuard, permissionGuard]
   },
   {
     path: 'my-tickets',
     component: MyTicketsComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard, permissionGuard]
   },
   {
     path: 'group-ritm',
     component: GroupRitmComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard, permissionGuard]
   },
   {
     path: 'agent/:agentId/:requestType',
     loadComponent: () => import('./pages/ritm/ritm-details.component').then(m => m.RitmDetailsComponent),
-    canActivate: [authGuard]
+    canActivate: [authGuard, permissionGuard]
   },
   
   {
     path: 'agent',
     component: AgentComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: settingsBreadcrumb('Resource Management', 'Agent')
     }
@@ -441,6 +465,11 @@ const routes: Routes = [
   {
     path: 'enquiry/verify',
     component: VerifyComponent
+  },
+  {
+    path: 'access-denied',
+    loadComponent: () => import('./pages/access-denied/access-denied.component')
+      .then(m => m.AccessDeniedComponent)
   },
   {
     path: '**',

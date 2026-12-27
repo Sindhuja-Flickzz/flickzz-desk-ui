@@ -1,0 +1,27 @@
+<div class="navigation-landing" *ngIf="!notFound && main && submenu">
+  <header class="navigation-landing-header">
+    <h1>{{ submenu.label }}</h1>
+    <p>{{ submenu.description }}</p>
+  </header>
+
+  <div class="navigation-tile-grid">
+    <div
+      *ngFor="let feature of features"
+      class="navigation-tile">
+      <button
+        type="button"
+        class="navigation-tile-button"
+        [routerLink]="featureRoute(feature)">
+        <mat-icon>{{ feature.icon }}</mat-icon>
+        <span class="navigation-tile-title">{{ feature.label }}</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="navigation-not-found" *ngIf="notFound">
+  <mat-icon>error_outline</mat-icon>
+  <h1>Navigation item not found</h1>
+  <p>The requested menu destination is not configured.</p>
+  <a routerLink="/home">Return to Home</a>
+</div>

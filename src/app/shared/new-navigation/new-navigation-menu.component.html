@@ -1,0 +1,39 @@
+<button
+  type="button"
+  class="new-navigation-trigger"
+  (click)="toggle()"
+  [attr.aria-expanded]="isOpen"
+  aria-haspopup="dialog"
+  aria-label="Open FlickzzDesk navigation">
+  {{ isOpen ? '⨉' : '☰' }}
+</button>
+
+<div
+  *ngIf="isOpen"
+  class="new-navigation-overlay"
+  (click)="close()"
+  (mouseenter)="cancelClose()">
+  <section
+    class="new-navigation-panel"
+    role="dialog"
+    aria-label="FlickzzDesk navigation"
+    (click)="$event.stopPropagation()"
+    (mouseenter)="cancelClose()"
+    (mouseleave)="scheduleClose()">
+    <nav
+      *ngFor="let row of menuRows; let level = index"
+      class="new-navigation-row"
+      [attr.aria-label]="level === 0 ? 'Main navigation' : 'Submenu navigation'">
+      <button
+        *ngFor="let item of row"
+        type="button"
+        class="new-navigation-card"
+        [class.active]="isActive(item, level)"
+        (mouseenter)="selectItem(item, level)"
+        (click)="navigateToItem(item, level)">
+        <mat-icon class="new-navigation-card-icon">{{ item.icon }}</mat-icon>
+        <span class="new-navigation-card-label">{{ item.label }}</span>
+      </button>
+    </nav>
+  </section>
+</div>
