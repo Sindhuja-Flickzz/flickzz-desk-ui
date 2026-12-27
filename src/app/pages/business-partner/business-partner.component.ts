@@ -9,7 +9,8 @@ import { Router } from '@angular/router';
 export class BusinessPartnerComponent {
   tiles = [
     { title: 'Assign BP', route: '/company/bp-assignment' },
-    { title: 'Manage BP', route: '/company/manage-bp' }
+    { title: 'Manage BP', route: '/company/manage-bp' },
+    { title: 'Create Requirement', route: '/company/requirement' },
   ];
 
   constructor(private router: Router) {}

@@ -33,6 +33,7 @@ export class WelcomeComponent {
           this.isLoading = false;
           console.log('Logout Successful', response)
           localStorage.clear();
+          sessionStorage.clear();
           this.router.navigate(['login']);
         },
         error: err => {

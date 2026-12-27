@@ -11,7 +11,7 @@ export const MENU_INFO: MenuItem[] = [
         "menuId": 1,
         "menuName": "ServiceCentral",
         "isActive": true,
-        "enableForRoles": [USER_ROLES.AGENT],
+        "enableForRoles": [USER_ROLES.ADMIN_AGENT, USER_ROLES.ADMIN, USER_ROLES.AGENT],
         "icon" : "🗐",
         "isParent": true,
         "subMenus": [
@@ -19,7 +19,7 @@ export const MENU_INFO: MenuItem[] = [
                 "subMenuId": 101,
                 "subMenuName": "RITM",
                 "isActive": true,
-                "enableForRoles": [USER_ROLES.AGENT],
+                "enableForRoles": [USER_ROLES.ADMIN_AGENT, USER_ROLES.ADMIN, USER_ROLES.AGENT],
                 "route": "/ritm",
                 "childSubMenus": []
             },
@@ -27,7 +27,7 @@ export const MENU_INFO: MenuItem[] = [
                 "subMenuId": 102,
                 "subMenuName": "Incident",
                 "isActive": true,
-                "enableForRoles": [USER_ROLES.AGENT],
+                "enableForRoles": [USER_ROLES.ADMIN_AGENT, USER_ROLES.ADMIN, USER_ROLES.AGENT],
                 "route": "/welcome",
                 "childSubMenus": []
             },
@@ -35,7 +35,7 @@ export const MENU_INFO: MenuItem[] = [
                 "subMenuId": 103,
                 "subMenuName": "My Tickets",
                 "isActive": true,
-                "enableForRoles": [USER_ROLES.AGENT],
+                "enableForRoles": [USER_ROLES.ADMIN_AGENT, USER_ROLES.ADMIN, USER_ROLES.AGENT],
                 "route": "/my-tickets",
                 "childSubMenus": []
             },
@@ -43,7 +43,7 @@ export const MENU_INFO: MenuItem[] = [
                 "subMenuId": 104,
                 "subMenuName": "Group RITM",
                 "isActive": true,
-                "enableForRoles": [USER_ROLES.AGENT],
+                "enableForRoles": [USER_ROLES.ADMIN_AGENT, USER_ROLES.ADMIN, USER_ROLES.AGENT],
                 "route": "/group-ritm",
                 "childSubMenus": []
             }
@@ -51,7 +51,7 @@ export const MENU_INFO: MenuItem[] = [
     },
     {
         "menuId": 2,
-        "menuName": "Settings",
+        "menuName": "Settings Old",
         "isActive": true,
         "enableForRoles": ['abc'],
         "icon": "⚙️",
@@ -247,14 +247,14 @@ export const MENU_INFO: MenuItem[] = [
                 "subMenuId": 301,
                 "subMenuName": "Organization",
                 "isActive": true,
-                "enableForRoles": [USER_ROLES.ADMIN, USER_ROLES.ADMIN_AGENT],
+                "enableForRoles": [USER_ROLES.ADMIN_AGENT, USER_ROLES.ADMIN, USER_ROLES.AGENT],
                 "route": "/settings",
                 "childSubMenus": [
                     {
                         "subMenuId": 30102,
                         "subMenuName": "Business Partner",
                         "isActive": true,
-                        "enableForRoles": [USER_ROLES.ADMIN, USER_ROLES.ADMIN_AGENT],
+                        "enableForRoles": [USER_ROLES.ADMIN_AGENT, USER_ROLES.ADMIN, USER_ROLES.AGENT],
                         "route": "/business-partner",
                         "childSubMenus": []
                     },
@@ -262,7 +262,7 @@ export const MENU_INFO: MenuItem[] = [
                         "subMenuId": 30103,
                         "subMenuName": "Environment",
                         "isActive": true,
-                        "enableForRoles": [USER_ROLES.ADMIN, USER_ROLES.ADMIN_AGENT],
+                        "enableForRoles": [USER_ROLES.ADMIN_AGENT, USER_ROLES.ADMIN, USER_ROLES.AGENT],
                         "route": "/system-audit",
                         "childSubMenus": []
                     }
@@ -272,13 +272,13 @@ export const MENU_INFO: MenuItem[] = [
                 "subMenuId": 302,
                 "subMenuName": "Template",
                 "isActive": true,
-                "enableForRoles": [USER_ROLES.ADMIN, USER_ROLES.ADMIN_AGENT],
+                "enableForRoles": [USER_ROLES.ADMIN_AGENT, USER_ROLES.ADMIN, USER_ROLES.AGENT],
                 "childSubMenus": [
                     {
                         "subMenuId": 30201,
                         "subMenuName": "Details Template",
                         "isActive": true,
-                        "enableForRoles": [USER_ROLES.ADMIN, USER_ROLES.ADMIN_AGENT],
+                        "enableForRoles": [USER_ROLES.ADMIN_AGENT, USER_ROLES.ADMIN, USER_ROLES.AGENT],
                         "route": "/vairant",
                         "childSubMenus": []
                     }
@@ -327,14 +327,14 @@ export const SETTINGS_MENU_INFO: MenuItem[] = [
                 "subMenuId": 301,
                 "subMenuName": "Organization",
                 "isActive": true,
-                "enableForRoles": [USER_ROLES.ADMIN, USER_ROLES.ADMIN_AGENT],
+                "enableForRoles": [USER_ROLES.ADMIN_AGENT, USER_ROLES.ADMIN, USER_ROLES.AGENT],
                 "route": "/settings",
                 "childSubMenus": [
                     {
                         "subMenuId": 30101,
                         "subMenuName": "Organization Settings",
                         "isActive": true,
-                        "enableForRoles": [USER_ROLES.ADMIN, USER_ROLES.ADMIN_AGENT],
+                        "enableForRoles": [USER_ROLES.ADMIN_AGENT, USER_ROLES.ADMIN, USER_ROLES.AGENT],
                         "route": "/settings",
                         "childSubMenus": []
                     }

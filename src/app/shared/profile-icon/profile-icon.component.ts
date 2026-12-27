@@ -191,12 +191,14 @@ export class ProfileIconComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: () => {
         localStorage.clear();
+        sessionStorage.clear();
         this.router.navigate(['/login']);
       },
       error: (error) => {
         console.error('Logout error:', error);
         // Force logout on error
         localStorage.clear();
+        sessionStorage.clear();
         this.router.navigate(['/login']);
       }
     });

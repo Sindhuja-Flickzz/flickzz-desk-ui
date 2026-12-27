@@ -1,6 +1,10 @@
 export interface RoleMaster {
+  id?: number;
   roleId: number;
   roleName: string;
+  orgId?: number;
+  isProjectScope?: boolean;
+  isActive?: boolean;
 }
 
 export interface CreateRoleRequest {

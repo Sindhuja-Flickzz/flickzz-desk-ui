@@ -527,10 +527,12 @@ export class AppComponent implements OnInit, OnDestroy {
     this.authService.logout({ refreshToken }).subscribe({
       next: () => {
         localStorage.clear();
+        sessionStorage.clear();
         this.router.navigate(['login']);
       },
       error: () => {
         localStorage.clear();
+        sessionStorage.clear();
         this.router.navigate(['login']);
       }
     });

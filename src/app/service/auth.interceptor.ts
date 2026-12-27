@@ -150,6 +150,7 @@ export class AuthInterceptor implements HttpInterceptor {
       .pipe(finalize(() => {
         this.notificationService.disconnect();
         localStorage.clear();
+        sessionStorage.clear();
         this.isRefreshing = false;
         this.refreshTokenSubject.next(null);
         this.router.navigateByUrl('/login');
