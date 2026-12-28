@@ -84,7 +84,7 @@ export class SlaTypeComponent implements OnInit {
       this.businessPartnerId = bpId ? Number(bpId) : null;
       this.businessPartnerName = bpName || null;
       if(this.businessPartnerId == null) {
-        this.companyService.getServiceProviderList(Number(this.orgId)).subscribe({
+        this.companyService.getServiceActiveProviderList(Number(this.orgId)).subscribe({
           next: (response) => {
             this.bpOptions = (response as any).attributes || response || [];
             const matchingRole = this.bpOptions.find((bp) => {
@@ -226,7 +226,7 @@ export class SlaTypeComponent implements OnInit {
   loadBpOptions(): void {
     const org = Number(localStorage.getItem('userOrgId') || 0);
     if (!org) { this.bpOptions = []; return; }
-    this.companyService.getServiceProviderList(org).subscribe({
+    this.companyService.getServiceActiveProviderList(org).subscribe({
       next: (res) => { this.bpOptions = (res as any).attributes || []; },
       error: () => { this.bpOptions = []; }
     });
@@ -470,7 +470,7 @@ export class SlaTypeComponent implements OnInit {
   loadSlaList(): void {
     this.loading = true;
     if(this.businessPartnerId == null && this.orgId != null) {
-        this.companyService.getServiceProviderList(this.orgId).subscribe({
+        this.companyService.getServiceActiveProviderList(this.orgId).subscribe({
         next: (response) => {
           this.bpOptions = (response as any).attributes || response || [];
           const matchingRole = this.bpOptions.find((bp) => {

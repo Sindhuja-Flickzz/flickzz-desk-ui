@@ -21,7 +21,7 @@ describe('SlaTypeComponent', () => {
       imports: [FormsModule, ReactiveFormsModule, NoopAnimationsModule, MatDialogModule, MatIconModule],
       providers: [
         { provide: PriorityService, useValue: { getAllPriorities: () => of({ attributes: [] }) } },
-        { provide: CompanyService, useValue: { getServiceProviderList: () => of({ attributes: [] }) } },
+        { provide: CompanyService, useValue: { getServiceActiveProviderList: () => of({ attributes: [] }) } },
         { provide: SlaService, useValue: { getAllSlaTypes: () => of({ attributes: [] }), createSlaType: () => of({}), updateSlaType: () => of({}), deleteSlaType: () => of({}) } },
         { provide: ActivatedRoute, useValue: { queryParamMap: of(new Map()) } },
         { provide: Location, useValue: { back: jasmine.createSpy('back') } }

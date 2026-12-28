@@ -182,7 +182,7 @@ export class TicketComponent implements OnInit, OnDestroy {
       this.loadRitmStatuses();
     }
 
-    this.companyService.getServiceProviderList(Number(this.orgId)).subscribe({
+    this.companyService.getServiceActiveProviderList(Number(this.orgId)).subscribe({
         next: (response) => {
           this.bpOptions = (response as any).attributes || response || [];
           const matchingRole = this.bpOptions.find((bp) => {

@@ -4,6 +4,8 @@ import { Router } from '@angular/router';
 import { CompanyService } from '../../../service/company.service';
 import { CompanyBpRequest, CompanyMaster } from '../../../models/company-master';
 import { USER_ROLES } from 'src/app/data/app_constants';
+import { Requirement } from '../../../models/requirement.model';
+import { RequirementService } from '../../../service/requirement.service';
 
 @Component({
   selector: 'app-bp-assignment',
@@ -21,6 +23,10 @@ export class BpAssignmentComponent implements OnInit {
   isSubmitting = false;
   companyDetails: CompanyMaster | null = null;
   bpList: any[] = [];
+  activeRequirements: Requirement[] = [];
+  filteredRequirements: Requirement[] = [];
+  selectedRequirements: Requirement[] = [];
+  requirementLoadError = '';
   orgId = Number(localStorage.getItem('userOrgId') || 0);
   userId = Number(localStorage.getItem('userId') || 0);
   userRole = localStorage.getItem('userRole') || '';
@@ -28,6 +34,7 @@ export class BpAssignmentComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private companyService: CompanyService,
+    private requirementService: RequirementService,
     private router: Router
   ) {
     this.bpForm = this.fb.group({
@@ -36,7 +43,8 @@ export class BpAssignmentComponent implements OnInit {
       validFrom: [null, Validators.required],
       validTo: [null, Validators.required],
       refNumber: ['', [Validators.required, Validators.pattern(/^[a-zA-Z0-9]+$/)]],
-      refDate: [null, Validators.required]
+      refDate: [null, Validators.required],
+      requirementSearch: ['']
     });
   }
 
@@ -48,6 +56,64 @@ export class BpAssignmentComponent implements OnInit {
     });
 
     this.loadBpList();
+    this.loadActiveRequirements();
+  }
+
+  loadActiveRequirements(): void {
+    this.requirementLoadError = '';
+    this.requirementService.getActiveRequirements(this.orgId).subscribe({
+      next: (response) => {
+        const requirements = this.unwrapArray<Requirement>(response);
+        if (!requirements) {
+          this.activeRequirements = [];
+          this.requirementLoadError = 'Unable to load active requirements.';
+          return;
+        }
+        this.activeRequirements = requirements.filter(requirement => requirement.isActive !== false);
+      },
+      error: (err) => {
+        console.error('Failed to load active requirements:', err);
+        this.activeRequirements = [];
+        this.requirementLoadError = err.error?.description || err.error?.message ||
+          'Failed to load active requirements.';
+      }
+    });
+  }
+
+  filterRequirementSuggestions(): void {
+    const term = String(this.bpForm.get('requirementSearch')?.value || '').trim().toLowerCase();
+    if (!term) {
+      this.filteredRequirements = [];
+      return;
+    }
+
+    const selectedIds = new Set(this.selectedRequirements.map(requirement => requirement.requirementId));
+    this.filteredRequirements = this.activeRequirements.filter(requirement =>
+      !selectedIds.has(requirement.requirementId) &&
+      `${requirement.requirementName} ${requirement.requirementCode || ''}`.toLowerCase().includes(term)
+    );
+  }
+
+  selectRequirement(requirement: Requirement): void {
+    if (this.selectedRequirements.some(selected => selected.requirementId === requirement.requirementId)) {
+      return;
+    }
+    this.selectedRequirements = [...this.selectedRequirements, requirement];
+    this.bpForm.patchValue({ requirementSearch: '' });
+    this.filteredRequirements = [];
+  }
+
+  selectFirstRequirementSuggestion(): void {
+    if (this.filteredRequirements.length > 0) {
+      this.selectRequirement(this.filteredRequirements[0]);
+    }
+  }
+
+  removeRequirement(requirement: Requirement): void {
+    this.selectedRequirements = this.selectedRequirements.filter(
+      selected => selected.requirementId !== requirement.requirementId
+    );
+    this.filterRequirementSuggestions();
   }
 
   onUidChange(): void {
@@ -204,7 +270,10 @@ export class BpAssignmentComponent implements OnInit {
       validFrom: this.toIsoDate(this.bpForm.value.validFrom),
       validTo: this.toIsoDate(this.bpForm.value.validTo),
       refNumber: this.bpForm.value.refNumber.trim(),
-      refDate: this.toIsoDate(this.bpForm.value.refDate)
+      refDate: this.toIsoDate(this.bpForm.value.refDate),
+      ...(this.selectedRequirements.length > 0
+        ? { requirementIds: this.selectedRequirements.map(requirement => requirement.requirementId) }
+        : {})
     };
 
     this.companyService.assignBusinessPartner(payload).subscribe({
@@ -213,6 +282,8 @@ export class BpAssignmentComponent implements OnInit {
         this.submitSuccess = 'Business partner assignment created successfully.';
         setTimeout(() => {
           this.bpForm.reset();
+          this.selectedRequirements = [];
+          this.filteredRequirements = [];
           this.companyDetails = null;
           this.selectTab('list');
           this.activeTab = 'list';
@@ -279,6 +350,50 @@ export class BpAssignmentComponent implements OnInit {
     return 'Unknown';
   }
 
+  getLinkedRequirementsTooltip(item: any): string {
+    const linkedRequirements = item.requirements || [];
+    const requirements = Array.isArray(linkedRequirements) ? linkedRequirements : [linkedRequirements];
+    const labels = requirements.map((linked: any) => {
+      if (typeof linked === 'string') {
+        if (!/^\d+$/.test(linked)) {
+          return linked;
+        }
+      }
+
+      if (typeof linked === 'number' || (typeof linked === 'string' && /^\d+$/.test(linked))) {
+        const availableRequirement = this.activeRequirements.find(
+          available => available.requirementId === Number(linked)
+        );
+        return availableRequirement
+          ? `${availableRequirement.requirementName} (${availableRequirement.requirementCode || availableRequirement.requirementId})`
+          : `Requirement ${linked}`;
+      }
+
+      const requirement = linked?.requirement || linked;
+      const name = requirement?.requirementName || requirement?.name;
+      const code = requirement?.requirementCode || requirement?.code;
+      if (name && code) {
+        return `${name} (${code})`;
+      }
+      if (name || code) {
+        return name || code;
+      }
+
+      const requirementId = requirement?.requirementId ?? linked?.requirementId;
+      if (requirementId !== undefined && requirementId !== null) {
+        const availableRequirement = this.activeRequirements.find(
+          available => available.requirementId === Number(requirementId)
+        );
+        return availableRequirement
+          ? `${availableRequirement.requirementName} (${availableRequirement.requirementCode || availableRequirement.requirementId})`
+          : `Requirement ${requirementId}`;
+      }
+      return null;
+    }).filter(Boolean);
+
+    return labels.length > 0 ? labels.join('\n') : 'No linked requirements';
+  }
+
   formatDate(value: any): string {
     const date = this.parseDate(value);
     if (!date) {
@@ -326,6 +441,20 @@ export class BpAssignmentComponent implements OnInit {
         }
       }
     });
+  }
+
+  private unwrapArray<T>(response: unknown): T[] | null {
+    if (Array.isArray(response)) {
+      return response as T[];
+    }
+    if (this.isRecord(response) && Array.isArray(response['attributes'])) {
+      return response['attributes'] as T[];
+    }
+    return null;
+  }
+
+  private isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null;
   }
 
   backToHome(): void {

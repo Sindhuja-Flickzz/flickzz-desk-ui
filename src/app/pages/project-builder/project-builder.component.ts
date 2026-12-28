@@ -378,7 +378,7 @@ export class ProjectBuilderComponent implements OnInit {
       return;
     }
 
-    this.companyService.getServiceProviderList(Number(this.orgId)).subscribe({
+    this.companyService.getServiceActiveProviderList(Number(this.orgId)).subscribe({
       next: (result) => {
         const roles = (result as any).attributes || (Array.isArray(result) ? result : []);
         this.companies = Array.isArray(roles)

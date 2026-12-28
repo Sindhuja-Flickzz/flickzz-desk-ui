@@ -32,6 +32,10 @@ export class RequirementService {
     return this.http.get<unknown>(`${this.baseUrl}/requirement/list/${companyId}`);
   }
 
+  getActiveRequirements(companyId: number): Observable<unknown> {
+    return this.http.get<unknown>(`${this.baseUrl}/requirement/list/active/${companyId}`);
+  }
+
   deleteRequirement(companyId: number, requirementId: string | number): Observable<unknown> {
     return this.http.delete(`${this.baseUrl}/requirement/delete/${companyId}/${encodeURIComponent(requirementId)}`);
   }
