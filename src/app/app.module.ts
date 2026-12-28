@@ -90,6 +90,7 @@ import { ApprovalComponent } from './pages/approval/approval.component';
 import { ApprovalWorkflowSettingsComponent } from './pages/approval-workflow-settings/approval-workflow-settings.component';
 import { WorkitemComponent } from './pages/workitem/workitem.component';
 import { PreviousPageDirective } from './shared/previous-page.directive';
+import { RequirementComponent } from './pages/requirement/requirementcomponent.component';
 
 @NgModule({
   declarations: [
@@ -145,7 +146,8 @@ import { PreviousPageDirective } from './shared/previous-page.directive';
     RitmStatusComponent,
     ApprovalComponent,
     ApprovalWorkflowSettingsComponent,
-    WorkitemComponent
+    WorkitemComponent,
+    RequirementComponent
   ],
   imports: [
     BrowserModule,

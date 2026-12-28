@@ -42,6 +42,7 @@ import { RitmStatusComponent } from './pages/ritm-status/ritm-status.component';
 import { ApprovalComponent } from './pages/approval/approval.component';
 import { ApprovalWorkflowSettingsComponent } from './pages/approval-workflow-settings/approval-workflow-settings.component';
 import { WorkitemComponent } from './pages/workitem/workitem.component';
+import { RequirementComponent } from './pages/requirement/requirementcomponent.component';
 
 interface BreadcrumbRouteItem {
   label: string;
@@ -288,6 +289,14 @@ const routes: Routes = [
     canActivate: [authGuard, permissionGuard],
     data: {
       breadcrumb: settingsBreadcrumb('Resource Management', 'Skills')
+    }
+  },
+  {
+    path: 'requirement',
+    component: RequirementComponent,
+    canActivate: [authGuard, permissionGuard],
+    data: {
+      breadcrumb: settingsBreadcrumb('Resource Management', 'Requirements')
     }
   },
   {

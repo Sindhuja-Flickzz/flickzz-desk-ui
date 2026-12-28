@@ -1,0 +1,145 @@
+<div class="requirement-page">
+  <div class="tabs">
+    <button type="button" class="tab-btn" [class.active]="activeTab === 'create'" (click)="selectTab('create')">
+      {{ isEditMode ? 'Edit' : 'Create' }}
+    </button>
+    <button type="button" class="tab-btn" [class.active]="activeTab === 'list'" (click)="selectTab('list')">List</button>
+  </div>
+
+  <section *ngIf="activeTab === 'create'" class="panel">
+    <h2>{{ pageTitle }}</h2>
+    <form [formGroup]="requirementForm" (ngSubmit)="onSave()">
+      <div *ngIf="submitError" class="error-text" role="alert">{{ submitError }}</div>
+      <div *ngIf="skillLoadError" class="error-text" role="alert">{{ skillLoadError }}</div>
+      <div *ngIf="submitSuccess" class="success-text" role="status">{{ submitSuccess }}</div>
+
+      <h3>Requirement Details</h3>
+      <div class="field">
+        <label for="requirementName">Requirement Name <span>*</span></label>
+        <input id="requirementName" type="text" formControlName="requirementName" placeholder="Enter requirement name">
+        <span *ngIf="formError.requirementName" class="error-text">{{ formError.requirementName }}</span>
+      </div>
+      <div class="field">
+        <label for="requirementCode">Requirement Code</label>
+        <input id="requirementCode" type="text" formControlName="requirementCode" readonly>
+      </div>
+
+      <h3>Required Skills &amp; Experience</h3>
+      <div class="field">
+        <label for="skillName">Skills Required <span>*</span></label>
+        <div class="skill-entry">
+          <input id="skillName" type="text" formControlName="skillName" (input)="onSkillSearch()"
+                 (keydown.enter)="$event.preventDefault(); addTypedSkill()" placeholder="Type to select or add a new skill"
+                 autocomplete="off">
+          <button type="button" class="secondary-btn" (click)="addTypedSkill()">Add skill</button>
+          <div class="suggestions" *ngIf="filteredSkills.length">
+            <button type="button" *ngFor="let skill of filteredSkills" (click)="addSkillFromSuggestion(skill)">
+              {{ skill.skillName }}
+            </button>
+          </div>
+        </div>
+        <div class="skill-chips" *ngIf="selectedSkills.length">
+          <span class="chip" *ngFor="let skill of selectedSkills">
+            {{ getSkillLabel(skill) }}
+            <button type="button" [attr.aria-label]="'Remove ' + getSkillLabel(skill)" (click)="removeSkill(skill)">×</button>
+          </span>
+        </div>
+        <span *ngIf="formError.skillName" class="error-text">{{ formError.skillName }}</span>
+        <span *ngIf="formError.skillsRequired" class="error-text">{{ formError.skillsRequired }}</span>
+      </div>
+
+      <div class="field">
+        <label>Experience Requirements <span>*</span></label>
+        <div class="experience-row">
+          <div class="experience-input">
+            <label for="minimumExperience">Minimum Experience (Years) <span>*</span></label>
+            <input id="minimumExperience" type="number" min="0" step="any" formControlName="minimumExperience">
+            <span *ngIf="formError.minimumExperience" class="error-text">{{ formError.minimumExperience }}</span>
+          </div>
+          <div class="experience-input">
+            <label for="maximumExperience">Maximum Experience (Years) <span *ngIf="specifyMaximumExperience">*</span></label>
+            <input id="maximumExperience" type="number" min="0" step="any" formControlName="maximumExperience">
+            <span *ngIf="!specifyMaximumExperience" class="helper-text">No upper limit</span>
+            <span *ngIf="specifyMaximumExperience && formError.maximumExperience" class="error-text">{{ formError.maximumExperience }}</span>
+          </div>
+          <mat-slide-toggle
+            class="maximum-experience-toggle"
+            [checked]="specifyMaximumExperience"
+            (change)="onSpecifyMaximumExperienceChange($event.checked)">
+            Specify Maximum Experience
+          </mat-slide-toggle>
+        </div>
+      </div>
+      <div class="field">
+        <label for="requiredResourceCount">Required Resource Count <span>*</span></label>
+        <input id="requiredResourceCount" type="number" min="1" formControlName="requiredResourceCount">
+        <span *ngIf="formError.requiredResourceCount" class="error-text">{{ formError.requiredResourceCount }}</span>
+      </div>
+
+      <div class="actions">
+        <button type="submit" class="primary-btn" [disabled]="isSubmitting">
+          {{ isSubmitting ? 'Saving...' : (isEditMode ? 'Update Requirement' : 'Create Requirement') }}
+        </button>
+        <button type="button" class="secondary-btn" (click)="resetForm()">Reset</button>
+      </div>
+    </form>
+  </section>
+
+  <section *ngIf="activeTab === 'list'" class="panel">
+    <h2>Requirements</h2>
+    <div *ngIf="submitError" class="error-text" role="alert">{{ submitError }}</div>
+    <div *ngIf="submitSuccess" class="success-text" role="status">{{ submitSuccess }}</div>
+    <div *ngIf="listError" class="error-text" role="alert">{{ listError }}</div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Requirement Code</th>
+            <th>Requirement Name</th>
+            <th>Skills Required</th>
+            <th>Experience (Years)</th>
+            <th>Resource Count</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let requirement of requirements">
+            <td>{{ requirement.requirementCode || requirement.requirementId }}</td>
+            <td>{{ requirement.requirementName }}</td>
+            <td>{{ getSkillsDisplay(requirement.skills) }}</td>
+            <td>
+              <ng-container *ngIf="requirement.maximumExperience === null; else boundedExperience">
+                {{ requirement.minimumExperience }}+ years
+              </ng-container>
+              <ng-template #boundedExperience>
+                {{ requirement.minimumExperience }} - {{ requirement.maximumExperience }} years
+              </ng-template>
+            </td>
+            <td>{{ requirement.numberOfResources }}</td>
+            <td>
+              <span [class]="requirement.isActive === true ? 'status-pill active' : 'status-pill inactive'">
+                {{ requirement.isActive === true ? 'Active' : 'Inactive' }}
+              </span>
+            </td>
+            <td class="action-buttons">
+              <button *ngIf="requirement.isActive === true" type="button" class="edit-action" title="Edit requirement" aria-label="Edit requirement" (click)="editRequirement(requirement)">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button type="button"
+                [class]="requirement.isActive === true ? 'active-icon' : 'inactive-icon'"
+                (click)="toggleRequirementStatus(requirement)"
+                [disabled]="updatingRequirementId !== null"
+                [title]="requirement.isActive === true ? 'Inactivate requirement' : 'Activate requirement'"
+                [attr.aria-label]="requirement.isActive === true ? 'Inactivate requirement' : 'Activate requirement'">
+                <mat-icon>{{ requirement.isActive === true ? 'toggle_on' : 'toggle_off' }}</mat-icon>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div *ngIf="!loading && !listError && requirements.length === 0" class="empty-state">No requirements found.</div>
+    <div *ngIf="loading" class="empty-state">Loading requirements...</div>
+  </section>
+</div>

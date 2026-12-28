@@ -57,6 +57,24 @@ describe('PermissionService', () => {
     ]);
   });
 
+  it('lists all configured organization settings menus', () => {
+    localStorage.setItem('userRole', 'Admin');
+
+    const settings = service.getSidebarItems().find(item => item.menuName === 'Settings');
+    const organization = settings?.subMenus.find(item => item.subMenuName === 'Organization');
+
+    expect(organization?.childSubMenus.map(item => item.subMenuName)).toEqual([
+      'Organization Settings',
+      'Business Partner',
+      'Environment'
+    ]);
+    expect(organization?.childSubMenus.map(item => item.route)).toEqual([
+      'settings',
+      'business-partner',
+      'system-audit'
+    ]);
+  });
+
   it('shows a sidebar branch when a user override grants a child page', () => {
     localStorage.setItem('userRole', 'Admin');
     localStorage.setItem('userEmail', 'agent@example.com');
