@@ -18,6 +18,12 @@ export class RoleService {
     );
   }
 
+  getAllActiveRoles(companyId: number): Observable<RoleMaster[] | { attributes: RoleMaster[] }> {
+    return this.http.get<RoleMaster[] | { attributes: RoleMaster[] }>(
+      `${this.baseUrl}/roles/active/list/${companyId}`
+    );
+  }
+
   createRole(request: CreateRoleRequest): Observable<any> {
     return this.http.post(`${this.baseUrl}/roles/create`, request);
   }

@@ -3,6 +3,18 @@ export interface RequirementSkill {
   skillName?: string;
 }
 
+export interface RequirementOpening {
+  designation: string;
+  skills: RequirementSkill[];
+  yearsOfExperience: number;
+  requiredResourceCount: number;
+  personResponsibleAgentId: number;
+  personResponsibleAgent?: {
+    agentId?: number;
+    agentName?: string;
+  };
+}
+
 export interface Requirement {
   requirementId: number;
   requirementCode?: string;
@@ -11,6 +23,7 @@ export interface Requirement {
   minimumExperience: number;
   maximumExperience: number | null;
   numberOfResources: number;
+  openings?: RequirementOpening[];
   isActive?: boolean;
   companyId: number;
   createdBy?: number;
@@ -20,6 +33,7 @@ export interface Requirement {
 export interface RequirementRequest extends Omit<Requirement, 'requirementId' | 'requirementCode'> {
   requirementId?: string | number;
   requirementCode: string;
+  openings: RequirementOpening[];
 }
 
 export interface RequirementStatusChangeRequest {

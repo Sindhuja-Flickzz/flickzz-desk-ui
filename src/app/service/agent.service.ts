@@ -28,12 +28,12 @@ export class AgentService {
     return this.http.get(`${this.baseUrl}/company/list`);
   }
 
-  getCalendarList(userOrgId: string): Observable<any> {
-    return this.http.get(`${this.baseUrl}/calendar/list/${userOrgId}`);
+  getActiveCalendarList(userOrgId: string): Observable<any> {
+    return this.http.get(`${this.baseUrl}/calendar/active/list/${userOrgId}`);
   }
 
-  getSkillsList(userOrgId: string): Observable<any> {
-    return this.http.get(`${this.baseUrl}/skills/list/${userOrgId}`);
+  getActiveSkillsList(userOrgId: string): Observable<any> {
+    return this.http.get(`${this.baseUrl}/skills/active/list/${userOrgId}`);
   }
   getCountryList(): Observable<CountryMasterVO[]> {
     return this.http.get<CountryMasterVO[]>(`${this.baseUrl}/country/list`);

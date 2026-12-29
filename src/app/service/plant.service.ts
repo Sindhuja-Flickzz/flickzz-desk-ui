@@ -18,8 +18,8 @@ export class PlantService {
     return this.http.get<CountryMasterVO[]>(`${this.baseUrl}/country/list`);
   }
 
-  getAllCalendars(userOrgId: string): Observable<CalendarMasterVO[]> {
-    return this.http.get<CalendarMasterVO[]>(`${this.baseUrl}/calendar/list/${userOrgId}`);
+  getAllActiveCalendars(userOrgId: string): Observable<CalendarMasterVO[]> {
+    return this.http.get<CalendarMasterVO[]>(`${this.baseUrl}/calendar/active/list/${userOrgId}`);
   }
 
   getAllPlants(userOrgId: string): Observable<PlantMaster[]> {

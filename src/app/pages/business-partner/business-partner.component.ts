@@ -11,6 +11,7 @@ export class BusinessPartnerComponent {
     { title: 'Assign BP', route: '/company/bp-assignment' },
     { title: 'Manage BP', route: '/company/manage-bp' },
     { title: 'Create Requirement', route: '/requirement' },
+    { title: 'Manpower assignment', route: '/manpower-assignment' },
   ];
 
   constructor(private router: Router) {}

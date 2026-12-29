@@ -1,5 +1,6 @@
 <div class="requirement-page">
   <div class="tabs">
+    <button type="button" class="save-btn header-back" appPreviousPage><mat-icon>chevron_left</mat-icon></button>
     <button type="button" class="tab-btn" [class.active]="activeTab === 'create'" (click)="selectTab('create')">
       {{ isEditMode ? 'Edit' : 'Create' }}
     </button>
@@ -13,68 +14,128 @@
       <div *ngIf="skillLoadError" class="error-text" role="alert">{{ skillLoadError }}</div>
       <div *ngIf="submitSuccess" class="success-text" role="status">{{ submitSuccess }}</div>
 
-      <h3>Requirement Details</h3>
-      <div class="field">
-        <label for="requirementName">Requirement Name <span>*</span></label>
-        <input id="requirementName" type="text" formControlName="requirementName" placeholder="Enter requirement name">
-        <span *ngIf="formError.requirementName" class="error-text">{{ formError.requirementName }}</span>
-      </div>
-      <div class="field">
-        <label for="requirementCode">Requirement Code</label>
-        <input id="requirementCode" type="text" formControlName="requirementCode" readonly>
+      <!-- <h3>Requirement Details</h3> -->
+      <div class="requirement-row">
+        <div class="field">
+          <label for="requirementName">Requirement Name <span>*</span></label>
+          <input id="requirementName" type="text" formControlName="requirementName" placeholder="Enter requirement name">
+          <span *ngIf="formError.requirementName" class="error-text">{{ formError.requirementName }}</span>
+        </div>
+        <div class="field">
+          <label for="requirementCode">Requirement Code</label>
+          <input id="requirementCode" type="text" formControlName="requirementCode" readonly>
+        </div>
       </div>
 
-      <h3>Required Skills &amp; Experience</h3>
-      <div class="field">
-        <label for="skillName">Skills Required <span>*</span></label>
-        <div class="skill-entry">
-          <input id="skillName" type="text" formControlName="skillName" (input)="onSkillSearch()"
-                 (keydown.enter)="$event.preventDefault(); addTypedSkill()" placeholder="Type to select or add a new skill"
-                 autocomplete="off">
-          <button type="button" class="secondary-btn" (click)="addTypedSkill()">Add skill</button>
-          <div class="suggestions" *ngIf="filteredSkills.length">
-            <button type="button" *ngFor="let skill of filteredSkills" (click)="addSkillFromSuggestion(skill)">
-              {{ skill.skillName }}
-            </button>
+      <section class="openings-section">
+        <div class="openings-heading">
+          <div>
+            <h3>Openings Details</h3>
+            <!-- <p>Add multiple openings for this requirement</p> -->
           </div>
+          <button type="button" class="add-opening-btn" (click)="addOpening()">
+            <mat-icon>add</mat-icon> Add Opening
+          </button>
         </div>
-        <div class="skill-chips" *ngIf="selectedSkills.length">
-          <span class="chip" *ngFor="let skill of selectedSkills">
-            {{ getSkillLabel(skill) }}
-            <button type="button" [attr.aria-label]="'Remove ' + getSkillLabel(skill)" (click)="removeSkill(skill)">×</button>
-          </span>
-        </div>
-        <span *ngIf="formError.skillName" class="error-text">{{ formError.skillName }}</span>
-        <span *ngIf="formError.skillsRequired" class="error-text">{{ formError.skillsRequired }}</span>
-      </div>
 
-      <div class="field">
-        <label>Experience Requirements <span>*</span></label>
-        <div class="experience-row">
-          <div class="experience-input">
-            <label for="minimumExperience">Minimum Experience (Years) <span>*</span></label>
-            <input id="minimumExperience" type="number" min="0" step="any" formControlName="minimumExperience">
-            <span *ngIf="formError.minimumExperience" class="error-text">{{ formError.minimumExperience }}</span>
-          </div>
-          <div class="experience-input">
-            <label for="maximumExperience">Maximum Experience (Years) <span *ngIf="specifyMaximumExperience">*</span></label>
-            <input id="maximumExperience" type="number" min="0" step="any" formControlName="maximumExperience">
-            <span *ngIf="!specifyMaximumExperience" class="helper-text">No upper limit</span>
-            <span *ngIf="specifyMaximumExperience && formError.maximumExperience" class="error-text">{{ formError.maximumExperience }}</span>
-          </div>
-          <mat-slide-toggle
-            class="maximum-experience-toggle"
-            [checked]="specifyMaximumExperience"
-            (change)="onSpecifyMaximumExperienceChange($event.checked)">
-            Specify Maximum Experience
-          </mat-slide-toggle>
+        <div *ngIf="agentLoadError" class="error-text" role="alert">{{ agentLoadError }}</div>
+        <div class="table-wrapper openings-table-wrapper">
+          <table class="openings-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Designation</th>
+                <th>Skills</th>
+                <th>Year of Exp</th>
+                <th>Required Resource Count</th>
+                <th>Person Responsible</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody formArrayName="openings">
+              <tr *ngFor="let opening of openings.controls; let i = index" [formGroupName]="i">
+                <td>{{ i + 1 }}</td>
+                <td>
+                  <input type="text" formControlName="designation" placeholder="Enter designation">
+                  <span *ngIf="opening.get('designation')?.touched && opening.get('designation')?.hasError('required')"
+                    class="error-text">Designation is required.</span>
+                </td>
+                <td>
+                  <div class="skill-entry opening-skill-entry">
+                    <div class="skill-chips" *ngIf="openingSkills[i]?.length">
+                      <span class="chip" *ngFor="let skill of openingSkills[i]">
+                        {{ getSkillLabel(skill) }}
+                        <button type="button" [attr.aria-label]="'Remove ' + getSkillLabel(skill)"
+                          (click)="removeSkill(i, skill)">×</button>
+                      </span>
+                    </div>
+                    <input [id]="'opening-skill-' + i" type="text" formControlName="skillName"
+                      [matAutocomplete]="skillAutocomplete"
+                      (input)="onOpeningSkillSearch(i)"
+                      (keydown.enter)="onSkillEnter(i, $event)"
+                      placeholder="Type to select or add skills" autocomplete="off">
+                    <button type="button" class="skill-add-btn" aria-label="Add skill" title="Add skill"
+                      (click)="addTypedSkill(i)">
+                      <mat-icon>add</mat-icon>
+                    </button>
+                    <mat-autocomplete #skillAutocomplete="matAutocomplete" autoActiveFirstOption
+                      panelClass="requirement-autocomplete-panel"
+                      (optionSelected)="addSkillFromSuggestion(i, $event.option.value)">
+                      <mat-option *ngFor="let skill of filteredSkills[i]" [value]="skill">
+                        {{ skill.skillName }}
+                      </mat-option>
+                    </mat-autocomplete>
+                  </div>
+                  <span *ngIf="openingSkillErrors[i]" class="error-text">{{ openingSkillErrors[i] }}</span>
+                </td>
+                <td>
+                  <input type="number" min="0" step="any" formControlName="yearsOfExperience" aria-label="Year of experience">
+                  <span *ngIf="opening.get('yearsOfExperience')?.touched && opening.get('yearsOfExperience')?.invalid"
+                    class="error-text">Enter a positive number.</span>
+                </td>
+                <td>
+                  <input type="number" min="1" step="1" formControlName="requiredResourceCount"
+                    aria-label="Required resource count">
+                  <span *ngIf="opening.get('requiredResourceCount')?.touched && opening.get('requiredResourceCount')?.invalid"
+                    class="error-text">Enter a positive whole number.</span>
+                </td>
+                <td>
+                  <div class="agent-entry">
+                    <input type="text" formControlName="personResponsibleQuery"
+                      [matAutocomplete]="agentAutocomplete" (input)="onAgentSearch(i)"
+                      placeholder="Type agent name" autocomplete="off">
+                    <input type="hidden" formControlName="personResponsibleAgentId">
+                    <mat-autocomplete #agentAutocomplete="matAutocomplete" autoActiveFirstOption
+                      panelClass="requirement-autocomplete-panel"
+                      (optionSelected)="selectAgent(i, $event.option.value)">
+                      <mat-option *ngFor="let agent of agentSuggestions[i]" [value]="agent">
+                        {{ agent.agentName }}
+                      </mat-option>
+                    </mat-autocomplete>
+                  </div>
+                  <span *ngIf="opening.get('personResponsibleAgentId')?.touched &&
+                    opening.get('personResponsibleAgentId')?.hasError('required')" class="error-text">
+                    Select a person responsible.
+                  </span>
+                </td>
+                <td class="opening-actions">
+                  <button type="button" title="Remove opening" aria-label="Remove opening"
+                    [disabled]="openings.length === 1" (click)="removeOpening(i)">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-      </div>
-      <div class="field">
-        <label for="requiredResourceCount">Required Resource Count <span>*</span></label>
-        <input id="requiredResourceCount" type="number" min="1" formControlName="requiredResourceCount">
-        <span *ngIf="formError.requiredResourceCount" class="error-text">{{ formError.requiredResourceCount }}</span>
-      </div>
+
+        <div class="opening-summary">
+          <mat-icon>info</mat-icon>
+          <span>Total Openings: <strong>{{ openings.length }}</strong></span>
+          <span class="summary-divider"></span>
+          <span>Total Resources: <strong>{{ totalResources }}</strong></span>
+        </div>
+      </section>
 
       <div class="actions">
         <button type="submit" class="primary-btn" [disabled]="isSubmitting">

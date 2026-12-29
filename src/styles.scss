@@ -64,6 +64,29 @@ body {
   pointer-events: auto;
 }
 
+.requirement-autocomplete-panel {
+  margin-top: 4px;
+  padding: 6px !important;
+  border: 1px solid #d5e0f2;
+  border-radius: 10px !important;
+  background: #fff !important;
+  box-shadow: 0 8px 22px rgba(18, 45, 93, .18) !important;
+
+  .mat-mdc-option {
+    min-height: 40px;
+    border-radius: 6px;
+    color: #1d326d;
+    font-family: 'Nunito', sans-serif;
+
+    &:hover,
+    &.mat-mdc-option-active,
+    &.mdc-list-item--selected {
+      background: #eef4ff !important;
+      color: #0f5bba;
+    }
+  }
+}
+
 .required {
   color: #d32f2f;
   margin-left: 4px;

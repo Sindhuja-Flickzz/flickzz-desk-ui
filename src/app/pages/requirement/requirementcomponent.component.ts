@@ -1,20 +1,20 @@
 import { Component, OnInit } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { USER_ROLES } from '../../data/app_constants';
+import { AgentMaster } from '../../models/agent-master';
 import { SkillMaster } from '../../models/skill-master';
-import { Requirement, RequirementRequest, RequirementSkill } from '../../models/requirement.model';
+import { Requirement, RequirementOpening, RequirementRequest, RequirementSkill } from '../../models/requirement.model';
+import { AgentService } from '../../service/agent.service';
 import { SkillService } from '../../service/skill.service';
 import { RequirementService } from '../../service/requirement.service';
 
+interface AgentOption {
+  agentId: number;
+  agentName: string;
+}
+
 interface RequirementFormErrors {
-  requirementCode?: string;
   requirementName?: string;
-  skillName?: string;
-  skillsRequired?: string;
-  minimumExperience?: string;
-  maximumExperience?: string;
-  requiredResourceCount?: string;
-  [key: string]: string | undefined;
 }
 
 @Component({
@@ -31,14 +31,17 @@ export class RequirementComponent implements OnInit {
   userOrgId = localStorage.getItem('userOrgId') || '';
   requirements: Requirement[] = [];
   skills: SkillMaster[] = [];
-  filteredSkills: SkillMaster[] = [];
-  selectedSkills: RequirementSkill[] = [];
-  specifyMaximumExperience = false;
+  filteredSkills: SkillMaster[][] = [];
+  openingSkills: RequirementSkill[][] = [];
+  openingSkillErrors: string[] = [];
+  activeAgents: AgentOption[] = [];
+  agentSuggestions: AgentOption[][] = [];
   formError: RequirementFormErrors = {};
   submitError = '';
   submitSuccess = '';
   listError = '';
   skillLoadError = '';
+  agentLoadError = '';
   loading = false;
   isSubmitting = false;
   updatingRequirementId: number | null = null;
@@ -46,21 +49,30 @@ export class RequirementComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private requirementService: RequirementService,
-    private skillService: SkillService
+    private skillService: SkillService,
+    private agentService: AgentService
   ) {
     this.requirementForm = this.fb.group({
       requirementCode: [{ value: '', disabled: true }],
       requirementName: ['', Validators.required],
-      skillName: [''],
-      minimumExperience: [null, [Validators.required, Validators.min(0)]],
-      maximumExperience: [{ value: null, disabled: true }],
-      requiredResourceCount: [1, [Validators.required, Validators.min(1)]]
+      openings: this.fb.array([])
     });
+    this.addOpening();
   }
 
   ngOnInit(): void {
     this.loadSkills();
+    this.loadActiveAgents();
     this.loadRequirementCode();
+  }
+
+  get openings(): FormArray {
+    return this.requirementForm.get('openings') as FormArray;
+  }
+
+  get totalResources(): number {
+    return this.openingSkills.reduce((total, _skills, index) =>
+      total + (Number(this.openings.at(index)?.get('requiredResourceCount')?.value) || 0), 0);
   }
 
   selectTab(tab: 'create' | 'list'): void {
@@ -97,44 +109,77 @@ export class RequirementComponent implements OnInit {
     });
   }
 
-  onSkillSearch(): void {
-    const term = String(this.requirementForm.get('skillName')?.value || '').trim().toLowerCase();
-    this.filteredSkills = term
+  addOpening(): void {
+    this.openings.push(this.fb.group({
+      designation: ['', [Validators.required, Validators.pattern(/\S/)]],
+      skillName: [''],
+      yearsOfExperience: [null, [Validators.required, this.validatePositiveNumber]],
+      requiredResourceCount: [1, [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)]],
+      personResponsibleAgentId: [null, Validators.required],
+      personResponsibleQuery: ['', Validators.required]
+    }));
+    this.openingSkills.push([]);
+    this.filteredSkills.push([]);
+    this.openingSkillErrors.push('');
+    this.agentSuggestions.push([]);
+  }
+
+  removeOpening(index: number): void {
+    if (this.openings.length <= 1) {
+      return;
+    }
+    this.openings.removeAt(index);
+    this.openingSkills.splice(index, 1);
+    this.filteredSkills.splice(index, 1);
+    this.openingSkillErrors.splice(index, 1);
+    this.agentSuggestions.splice(index, 1);
+  }
+
+  onOpeningSkillSearch(index: number): void {
+    const term = String(this.openings.at(index)?.get('skillName')?.value || '').trim().toLowerCase();
+    this.filteredSkills[index] = term
       ? this.skills.filter(skill => skill.skillName.toLowerCase().includes(term))
       : [];
   }
 
-  addSkillFromSuggestion(skill: SkillMaster): void {
-    this.addSkill({ skillId: skill.skillId }, skill.skillName);
+  onSkillEnter(index: number, event: Event): void {
+    if (!this.filteredSkills[index]?.length) {
+      event.preventDefault();
+      this.addTypedSkill(index);
+    }
   }
 
-  addTypedSkill(): void {
-    const skillName = String(this.requirementForm.get('skillName')?.value || '');
-    this.addSkill({ skillName }, skillName);
+  addSkillFromSuggestion(index: number, skill: SkillMaster): void {
+    this.addSkill(index, { skillId: skill.skillId }, skill.skillName);
   }
 
-  private addSkill(skill: RequirementSkill, displayName: string): void {
+  addTypedSkill(index: number): void {
+    const skillName = String(this.openings.at(index)?.get('skillName')?.value || '');
+    this.addSkill(index, { skillName }, skillName);
+  }
+
+  private addSkill(index: number, skill: RequirementSkill, displayName: string): void {
     const skillName = displayName.trim();
     this.submitError = '';
-    delete this.formError.skillsRequired;
     if (!skillName) {
-      this.formError.skillName = 'Enter or select a skill.';
+      this.openingSkillErrors[index] = 'Enter or select a skill.';
       return;
     }
-    if (this.selectedSkills.some(selectedSkill =>
+    if (this.openingSkills[index].some(selectedSkill =>
       this.getSkillLabel(selectedSkill).toLowerCase() === skillName.toLowerCase() ||
       (skill.skillId !== undefined && selectedSkill.skillId === skill.skillId))) {
-      this.formError.skillName = 'Skill already added.';
+      this.openingSkillErrors[index] = 'Skill already added.';
       return;
     }
-    this.selectedSkills = [...this.selectedSkills, skill];
-    this.requirementForm.patchValue({ skillName: '' });
-    this.filteredSkills = [];
-    delete this.formError.skillName;
+    this.openingSkills[index] = [...this.openingSkills[index], skill];
+    this.openings.at(index).patchValue({ skillName: '' });
+    this.filteredSkills[index] = [];
+    this.openingSkillErrors[index] = '';
   }
 
-  removeSkill(skill: RequirementSkill): void {
-    this.selectedSkills = this.selectedSkills.filter(selectedSkill => selectedSkill !== skill);
+  removeSkill(openingIndex: number, skill: RequirementSkill): void {
+    this.openingSkills[openingIndex] = this.openingSkills[openingIndex]
+      .filter(selectedSkill => selectedSkill !== skill);
   }
 
   getSkillLabel(skill: RequirementSkill): string {
@@ -149,40 +194,67 @@ export class RequirementComponent implements OnInit {
     return skills.map(skill => this.getSkillLabel(skill)).join(', ');
   }
 
+  loadActiveAgents(): void {
+    this.userOrgId = localStorage.getItem('userOrgId') || this.userOrgId;
+    if (!this.userOrgId) {
+      this.agentLoadError = 'Organization information is unavailable; responsible agents cannot be loaded.';
+      return;
+    }
+    this.agentService.getActiveAgentList(this.userOrgId).subscribe({
+      next: response => {
+        const result = this.unwrapArray<AgentMaster>(response);
+        if (!result) {
+          this.agentLoadError = 'Unable to load active agents.';
+          return;
+        }
+        this.activeAgents = result.map(agent => ({
+          agentId: Number(agent.agentId),
+          agentName: String(agent.agentName || '')
+        })).filter(agent => Number.isFinite(agent.agentId) && agent.agentName.trim());
+        this.agentLoadError = '';
+      },
+      error: err => {
+        console.error('Failed to load active agents:', err);
+        this.agentLoadError = err.error?.description || err.error?.message || 'Failed to load active agents.';
+      }
+    });
+  }
+
+  onAgentSearch(index: number): void {
+    const row = this.openings.at(index);
+    row.patchValue({ personResponsibleAgentId: null }, { emitEvent: false });
+    const query = String(row.get('personResponsibleQuery')?.value || '').trim().toLowerCase();
+    this.agentSuggestions[index] = query
+      ? this.activeAgents.filter(agent => agent.agentName.toLowerCase().includes(query))
+      : [];
+  }
+
+  selectAgent(index: number, agent: AgentOption): void {
+    this.openings.at(index).patchValue({
+      personResponsibleAgentId: agent.agentId,
+      personResponsibleQuery: agent.agentName
+    });
+    this.agentSuggestions[index] = [];
+  }
+
   onSave(): void {
     this.formError = {};
     this.submitError = '';
     this.submitSuccess = '';
     this.requirementForm.markAllAsTouched();
-
-    Object.keys(this.requirementForm.controls).forEach(key => {
-      const control = this.requirementForm.get(key);
-      if (control?.hasError('required')) {
-        this.formError[key] = `${this.fieldLabel(key)} is required.`;
-      } else if (control?.hasError('min')) {
-        this.formError[key] = key === 'requiredResourceCount'
-          ? 'Required resource count must be at least 1.'
-          : 'Experience cannot be negative.';
-      }
-    });
+    this.openingSkillErrors = this.openings.controls.map(() => '');
 
     if (!String(this.requirementForm.get('requirementName')?.value || '').trim()) {
       this.formError.requirementName = 'Requirement name is required.';
     }
 
-    const minimumExperience = Number(this.requirementForm.get('minimumExperience')?.value);
-    const maximumExperience = this.specifyMaximumExperience
-      ? Number(this.requirementForm.get('maximumExperience')?.value)
-      : null;
-    if (this.specifyMaximumExperience && maximumExperience !== null &&
-      Number.isFinite(minimumExperience) && Number.isFinite(maximumExperience) &&
-      maximumExperience < minimumExperience) {
-      this.formError.maximumExperience = 'Maximum experience must be greater than or equal to minimum experience.';
-    }
-    if (this.selectedSkills.length === 0) {
-      this.formError.skillsRequired = 'At least one required skill is required.';
-    }
-    if (Object.keys(this.formError).length > 0) {
+    this.openings.controls.forEach((_control, index) => {
+      if (this.openingSkills[index].length === 0) {
+        this.openingSkillErrors[index] = 'At least one skill is required.';
+      }
+    });
+    if (this.requirementForm.invalid || Object.keys(this.formError).length > 0 ||
+      this.openingSkillErrors.some(error => !!error)) {
       return;
     }
 
@@ -192,6 +264,16 @@ export class RequirementComponent implements OnInit {
       return;
     }
 
+    const openings = this.openings.controls.map((control, index) => ({
+      designation: String(control.get('designation')?.value || '').trim(),
+      skills: this.openingSkills[index].map(skill => skill.skillId !== undefined
+        ? { skillId: skill.skillId }
+        : { skillName: skill.skillName || '' }),
+      yearsOfExperience: Number(control.get('yearsOfExperience')?.value),
+      requiredResourceCount: Number(control.get('requiredResourceCount')?.value),
+      personResponsibleAgentId: Number(control.get('personResponsibleAgentId')?.value)
+    }));
+    const firstOpening = openings[0];
     const requirementId = this.isEditMode ? this.editingRequirementId : null;
     if (this.isEditMode && requirementId === null) {
       this.submitError = 'Requirement ID is unavailable for update.';
@@ -202,12 +284,11 @@ export class RequirementComponent implements OnInit {
       ...(requirementId !== null ? { requirementId } : {}),
       requirementCode: String(requirementCode),
       requirementName: String(this.requirementForm.get('requirementName')?.value || '').trim(),
-      skills: this.selectedSkills.map(skill => skill.skillId !== undefined
-        ? { skillId: skill.skillId }
-        : { skillName: skill.skillName || '' }),
-      minimumExperience,
-      maximumExperience,
-      numberOfResources: Number(this.requirementForm.get('requiredResourceCount')?.value),
+      openings,
+      skills: firstOpening.skills,
+      minimumExperience: firstOpening.yearsOfExperience,
+      maximumExperience: null,
+      numberOfResources: this.totalResources,
       companyId: Number(this.userOrgId),
       createdBy: Number(localStorage.getItem('userId') || 0),
       updatedBy: Number(localStorage.getItem('userId') || 0)
@@ -244,31 +325,40 @@ export class RequirementComponent implements OnInit {
     this.submitError = '';
     this.submitSuccess = '';
     this.formError = {};
-    this.selectedSkills = this.toRequirementSkills(requirement.skills);
+    const requirementOpenings = this.toRequirementOpenings(requirement.openings);
+    const openingsToEdit = requirementOpenings.length ? requirementOpenings : [{
+      designation: requirement.requirementName,
+      skills: requirement.skills,
+      yearsOfExperience: requirement.minimumExperience,
+      requiredResourceCount: requirement.numberOfResources,
+      personResponsibleAgentId: 0
+    }];
+    while (this.openings.length) {
+      this.openings.removeAt(0);
+    }
+    this.openingSkills = [];
+    this.filteredSkills = [];
+    this.openingSkillErrors = [];
+    this.agentSuggestions = [];
+    openingsToEdit.forEach(opening => {
+      this.addOpening();
+      const index = this.openings.length - 1;
+      const agent = this.activeAgents.find(item => item.agentId === opening.personResponsibleAgentId);
+      this.openings.at(index).patchValue({
+        designation: opening.designation,
+        yearsOfExperience: opening.yearsOfExperience,
+        requiredResourceCount: opening.requiredResourceCount,
+        personResponsibleAgentId: opening.personResponsibleAgentId || null,
+        personResponsibleQuery: agent?.agentName || (opening.personResponsibleAgentId
+          ? opening.personResponsibleAgent?.agentName || String(opening.personResponsibleAgentId)
+          : '')
+      });
+      this.openingSkills[index] = this.toRequirementSkills(opening.skills);
+    });
     this.requirementForm.patchValue({
       requirementCode: requirement.requirementCode || String(requirement.requirementId),
       requirementName: requirement.requirementName,
-      minimumExperience: requirement.minimumExperience,
-      maximumExperience: requirement.maximumExperience ?? null,
-      requiredResourceCount: requirement.numberOfResources,
-      skillName: ''
     });
-    this.onSpecifyMaximumExperienceChange(requirement.maximumExperience !== null && requirement.maximumExperience !== undefined);
-  }
-
-  onSpecifyMaximumExperienceChange(enabled: boolean): void {
-    this.specifyMaximumExperience = enabled;
-    const maximumExperienceControl = this.requirementForm.get('maximumExperience');
-    if (enabled) {
-      maximumExperienceControl?.setValidators([Validators.required, Validators.min(0)]);
-      maximumExperienceControl?.enable({ emitEvent: false });
-    } else {
-      maximumExperienceControl?.clearValidators();
-      maximumExperienceControl?.setValue(null, { emitEvent: false });
-      maximumExperienceControl?.disable({ emitEvent: false });
-      delete this.formError.maximumExperience;
-    }
-    maximumExperienceControl?.updateValueAndValidity({ emitEvent: false });
   }
 
   toggleRequirementStatus(requirement: Requirement): void {
@@ -320,6 +410,7 @@ export class RequirementComponent implements OnInit {
             maximumExperience: requirement.maximumExperience ?? null,
             requirementCode: requirement.requirementCode || String(requirement.requirementId),
             skills: this.toRequirementSkills(requirement.skills),
+            openings: this.toRequirementOpenings(requirement.openings),
             isActive: requirement.isActive === true
           }));
         }
@@ -336,15 +427,16 @@ export class RequirementComponent implements OnInit {
   resetForm(): void {
     this.requirementForm.reset({
       requirementCode: '',
-      requirementName: '',
-      skillName: '',
-      minimumExperience: null,
-      maximumExperience: null,
-      requiredResourceCount: 1
+      requirementName: ''
     });
-    this.onSpecifyMaximumExperienceChange(false);
-    this.selectedSkills = [];
+    while (this.openings.length) {
+      this.openings.removeAt(0);
+    }
+    this.openingSkills = [];
     this.filteredSkills = [];
+    this.openingSkillErrors = [];
+    this.agentSuggestions = [];
+    this.addOpening();
     this.formError = {};
     this.isEditMode = false;
     this.editingRequirementId = null;
@@ -399,6 +491,13 @@ export class RequirementComponent implements OnInit {
     return typeof value === 'object' && value !== null;
   }
 
+  private validatePositiveNumber(control: AbstractControl): ValidationErrors | null {
+    if (control.value === null || control.value === '') {
+      return null;
+    }
+    return Number(control.value) > 0 ? null : { positive: true };
+  }
+
   private toRequirementSkills(value: unknown): RequirementSkill[] {
     if (Array.isArray(value)) {
       return value.reduce<RequirementSkill[]>((result, skill) => {
@@ -425,12 +524,41 @@ export class RequirementComponent implements OnInit {
     return [];
   }
 
-  private fieldLabel(field: string): string {
-    return ({
-      requirementName: 'Requirement name',
-      minimumExperience: 'Minimum experience',
-      maximumExperience: 'Maximum experience',
-      requiredResourceCount: 'Required resource count'
-    } as Record<string, string>)[field] || field;
+  private toRequirementOpenings(value: unknown): RequirementOpening[] {
+    if (!Array.isArray(value)) {
+      return [];
+    }
+    return value.reduce<RequirementOpening[]>((result, opening) => {
+      if (!this.isRecord(opening)) {
+        return result;
+      }
+      const designation = opening['designation'];
+      const yearsOfExperience = Number(opening['yearsOfExperience']);
+      const requiredResourceCount = Number(opening['requiredResourceCount']);
+      const personResponsibleAgent = this.isRecord(opening['personResponsibleAgent'])
+        ? opening['personResponsibleAgent']
+        : null;
+      const personResponsibleAgentId = Number(
+        opening['personResponsibleAgentId'] ?? personResponsibleAgent?.['agentId']
+      );
+      if (typeof designation !== 'string' || !Number.isFinite(yearsOfExperience) ||
+        !Number.isFinite(requiredResourceCount)) {
+        return result;
+      }
+      result.push({
+        designation,
+        skills: this.toRequirementSkills(opening['skills']),
+        yearsOfExperience,
+        requiredResourceCount,
+        personResponsibleAgentId: Number.isFinite(personResponsibleAgentId) ? personResponsibleAgentId : 0,
+        personResponsibleAgent: personResponsibleAgent
+          ? {
+            agentId: Number(personResponsibleAgent['agentId']),
+            agentName: String(personResponsibleAgent['agentName'] || '')
+          }
+          : undefined
+      });
+      return result;
+    }, []);
   }
 }

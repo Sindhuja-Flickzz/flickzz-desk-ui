@@ -254,6 +254,7 @@ export const PAGE_CONFIGS: PageConfig[] = [
   { pageKey: 'ritm-status', route: 'ritm-status', roles: ALL_ROLES },
   { pageKey: 'skill', route: 'skill', roles: ALL_ROLES },
   { pageKey: 'requirement', route: 'requirement', roles: ALL_ROLES },
+  { pageKey: 'manpower-assignment', route: 'manpower-assignment', roles: ALL_ROLES },
   { pageKey: 'services', route: 'services', roles: ALL_ROLES },
   { pageKey: 'role', route: 'role', roles: ALL_ROLES },
   { pageKey: 'work-item', route: 'work-item', roles: ALL_ROLES },

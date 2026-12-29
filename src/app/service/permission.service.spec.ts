@@ -24,6 +24,12 @@ describe('PermissionService', () => {
     expect(service.canAccessPage('settings-page')).toBeFalse();
   });
 
+  it('allows an agent to access the manpower assignment route', () => {
+    localStorage.setItem('userRole', 'Agent');
+
+    expect(service.canAccessRoute('manpower-assignment')).toBeTrue();
+  });
+
   it('allows a user-specific override to grant access', () => {
     localStorage.setItem('userRole', 'Admin');
     localStorage.setItem('userEmail', 'agent@example.com');

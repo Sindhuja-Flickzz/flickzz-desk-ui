@@ -10,7 +10,7 @@ export interface AgentRequest {
   agentName: string;
   mailId: string;
   accessId: string;
-  roleIds: number[];
+  roleId: number;
   phoneCode: string;
   phoneNumber: string;  
   orgId: number;

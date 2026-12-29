@@ -37,6 +37,7 @@ export const MODULE_CATALOG: ModuleCatalogEntry[] = [
   { moduleCode: 'RITM_STATUS', moduleName: 'RITM Status', accessScope: 'ALL', description: 'Configure RITM status values.', pageKey: 'ritm-status', route: 'ritm-status' },
   { moduleCode: 'SKILL', moduleName: 'Skill', accessScope: 'ALL', description: 'Manage skills used for resource assignments.', pageKey: 'skill', route: 'skill' },
   { moduleCode: 'REQUIREMENT', moduleName: 'Requirement', accessScope: 'ALL', description: 'Manage resource requirements and required skills.', pageKey: 'requirement', route: 'requirement' },
+  { moduleCode: 'MANPOWER_ASSIGNMENT', moduleName: 'Manpower Assignment', accessScope: 'ALL', description: 'Validate and assign business partner agents to requirements.', pageKey: 'manpower-assignment', route: 'manpower-assignment' },
   { moduleCode: 'SERVICES', moduleName: 'Service', accessScope: 'ALL', description: 'Manage service and SLA-related master data.', pageKey: 'services', route: 'services' },
   { moduleCode: 'ROLE', moduleName: 'Role', accessScope: 'ALL', description: 'Manage roles and role permissions.', pageKey: 'role', route: 'role' },
   { moduleCode: 'WORK_ITEM', moduleName: 'Work Item', accessScope: 'ALL', description: 'Configure and manage work item types.', pageKey: 'work-item', route: 'work-item' },
