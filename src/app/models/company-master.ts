@@ -116,5 +116,4 @@ export interface CompanyBpRequest {
   validTo: string;
   refNumber: string;
   refDate: string;
-  requirementIds?: number[];
 }

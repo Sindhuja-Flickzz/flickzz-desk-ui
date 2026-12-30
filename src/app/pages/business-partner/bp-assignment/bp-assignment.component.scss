@@ -148,107 +148,6 @@
   border-color: #0f5bba;
 }
 
-.requirement-search {
-  position: relative;
-  width: 100%;
-
-  input {
-    width: 100%;
-    box-sizing: border-box;
-  }
-}
-
-.requirement-section {
-  padding: 18px;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  background: #f8fafc;
-}
-
-.requirement-section-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
-
-  h3 {
-    margin: 0;
-    color: #00246b;
-    font-size: 1.1rem;
-  }
-
-  > span {
-    color: #64748b;
-    font-size: 13px;
-  }
-}
-
-.requirement-suggestions {
-  position: absolute;
-  z-index: 3;
-  top: 100%;
-  left: 0;
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  max-height: 220px;
-  overflow-y: auto;
-  border: 1px solid #cbd5e1;
-  border-radius: 0 0 10px 10px;
-  background: #fff;
-  box-shadow: 0 6px 12px rgba(15, 23, 42, .12);
-
-  button {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    border: 0;
-    padding: 10px 14px;
-    background: #fff;
-    color: #1e293b;
-    text-align: left;
-    cursor: pointer;
-
-    &:hover {
-      background: #f1f5f9;
-    }
-
-    small {
-      color: #64748b;
-      white-space: nowrap;
-    }
-  }
-}
-
-.selected-requirements {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.requirement-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  border: 1px solid #cbd5e1;
-  border-radius: 999px;
-  background: #f1f5f9;
-  color: #1e293b;
-  font-size: 13px;
-
-  button {
-    border: 0;
-    padding: 0 2px;
-    background: transparent;
-    color: #b91c1c;
-    font-size: 18px;
-    line-height: 1;
-    cursor: pointer;
-  }
-}
-
 .company-details {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -300,17 +199,6 @@ td {
 
 tbody tr:hover {
   background: #f8fbff;
-}
-
-.linked-requirements-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  padding: 4px;
-  background: transparent;
-  color: #0f5bba;
-  cursor: help;
 }
 
 .empty-state {

@@ -15,6 +15,14 @@ export interface RequirementOpening {
   };
 }
 
+export interface RequirementOpeningRequest {
+  designation: string;
+  skills: RequirementSkill[];
+  yearsOfExperience: number;
+  requiredResourceCount: number;
+  personResponsibleAgentId: number;
+}
+
 export interface Requirement {
   requirementId: number;
   requirementCode?: string;
@@ -30,10 +38,13 @@ export interface Requirement {
   updatedBy?: number;
 }
 
-export interface RequirementRequest extends Omit<Requirement, 'requirementId' | 'requirementCode'> {
+export interface RequirementRequest extends Omit<
+  Requirement,
+  'requirementId' | 'requirementCode' | 'openings' | 'skills'
+> {
   requirementId?: string | number;
   requirementCode: string;
-  openings: RequirementOpening[];
+  openings: RequirementOpeningRequest[];
 }
 
 export interface RequirementStatusChangeRequest {

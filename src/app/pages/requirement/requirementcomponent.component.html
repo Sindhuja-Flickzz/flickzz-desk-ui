@@ -30,33 +30,66 @@
       <section class="openings-section">
         <div class="openings-heading">
           <div>
-            <h3>Openings Details</h3>
-            <!-- <p>Add multiple openings for this requirement</p> -->
+            <h3>Position Details</h3>
           </div>
-          <button type="button" class="add-opening-btn" (click)="addOpening()">
-            <mat-icon>add</mat-icon> Add Opening
-          </button>
+          <div class="opening-heading-actions">
+            <button type="button" class="add-opening-btn" (click)="addOpening()">
+              <mat-icon>add</mat-icon> Add Position
+            </button>
+            <button type="button" class="add-opening-btn" (click)="downloadExcelTemplate()">
+              <mat-icon>download</mat-icon> Download Template
+            </button>
+            <button type="button" class="add-opening-btn" [disabled]="isImporting || !agentsLoaded"
+              (click)="excelFileInput.click()">
+              <mat-icon>upload_file</mat-icon>
+              {{ isImporting ? 'Uploading...' : (!agentsLoaded ? 'Loading users...' : 'Import Excel') }}
+            </button>
+            <input #excelFileInput class="excel-file-input" type="file" accept=".xlsx"
+              aria-label="Upload an Excel openings file" (change)="onExcelFileSelected($event)">
+          </div>
         </div>
 
         <div *ngIf="agentLoadError" class="error-text" role="alert">{{ agentLoadError }}</div>
+        <div *ngIf="importError" class="error-text import-error" role="alert">{{ importError }}</div>
+        <div *ngIf="importSummaryVisible" class="import-summary" aria-live="polite">
+          <div class="import-summary-counts">
+            <span>Rows processed: <strong>{{ importRowsProcessed }}</strong></span>
+            <span>Successfully imported: <strong>{{ importedRowsSuccessfully }}</strong></span>
+            <span [class.import-invalid-count]="importedRowsInvalid > 0">
+              Invalid rows: <strong>{{ importedRowsInvalid }}</strong>
+            </span>
+            <span *ngIf="importedRowsRemoved > 0">Rows removed: <strong>{{ importedRowsRemoved }}</strong></span>
+          </div>
+          <div *ngIf="importEmptyRowsSkipped > 0" class="import-skipped">
+            Empty rows skipped: {{ importEmptyRowsSkipped }}
+          </div>
+          <div *ngIf="importedRowsInvalid > 0" class="import-validation-list">
+            <div *ngFor="let rowNumber of importRowNumbers; let i = index">
+              <span *ngIf="rowNumber !== null && getOpeningErrors(i).length">
+                Excel row {{ rowNumber-1 }}: {{ getOpeningErrors(i).join(' ') }}
+              </span>
+            </div>
+          </div>
+        </div>
         <div class="table-wrapper openings-table-wrapper">
           <table class="openings-table">
             <thead>
               <tr>
                 <th>#</th>
-                <th>Designation</th>
-                <th>Skills</th>
-                <th>Year of Exp</th>
-                <th>Required Resource Count</th>
-                <th>Person Responsible</th>
+                <th>Job Designation</th>
+                <th>Required Skills</th>
+                <th>Experience (Years)</th>
+                <th>No. of Positions</th>
+                <th>Hiring Manager</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody formArrayName="openings">
-              <tr *ngFor="let opening of openings.controls; let i = index" [formGroupName]="i">
+              <tr *ngFor="let opening of openings.controls; let i = index" [formGroupName]="i"
+                [class.invalid-opening-row]="importRowNumbers[i] !== null && getOpeningErrors(i).length > 0">
                 <td>{{ i + 1 }}</td>
                 <td>
-                  <input type="text" formControlName="designation" placeholder="Enter designation">
+                  <input type="text" formControlName="designation" placeholder="Enter job designation">
                   <span *ngIf="opening.get('designation')?.touched && opening.get('designation')?.hasError('required')"
                     class="error-text">Designation is required.</span>
                 </td>
@@ -103,7 +136,7 @@
                   <div class="agent-entry">
                     <input type="text" formControlName="personResponsibleQuery"
                       [matAutocomplete]="agentAutocomplete" (input)="onAgentSearch(i)"
-                      placeholder="Type agent name" autocomplete="off">
+                      placeholder="Type name or email" autocomplete="off">
                     <input type="hidden" formControlName="personResponsibleAgentId">
                     <mat-autocomplete #agentAutocomplete="matAutocomplete" autoActiveFirstOption
                       panelClass="requirement-autocomplete-panel"
@@ -120,7 +153,9 @@
                 </td>
                 <td class="opening-actions">
                   <button type="button" title="Remove opening" aria-label="Remove opening"
-                    [disabled]="openings.length === 1" (click)="removeOpening(i)">
+                    [disabled]="openings.length === 1 &&
+                      !(importRowNumbers[i] !== null && getOpeningErrors(i).length > 0)"
+                    (click)="removeOpening(i)">
                     <mat-icon>delete</mat-icon>
                   </button>
                 </td>
@@ -131,17 +166,19 @@
 
         <div class="opening-summary">
           <mat-icon>info</mat-icon>
-          <span>Total Openings: <strong>{{ openings.length }}</strong></span>
+          <span>Total Positions: <strong>{{ openings.length }}</strong></span>
           <span class="summary-divider"></span>
-          <span>Total Resources: <strong>{{ totalResources }}</strong></span>
+          <span>Total Vacancies: <strong>{{ totalResources }}</strong></span>
         </div>
       </section>
 
       <div class="actions">
-        <button type="submit" class="primary-btn" [disabled]="isSubmitting">
-          {{ isSubmitting ? 'Saving...' : (isEditMode ? 'Update Requirement' : 'Create Requirement') }}
+        <button type="submit" class="primary-btn"
+          [disabled]="isSubmitting || isImporting || hasUnresolvedImportErrors">
+          {{ isSubmitting ? 'Saving...' : (isEditMode ? 'Update Requirement' : 'Create Openings') }}
         </button>
-        <button type="button" class="secondary-btn" (click)="resetForm()">Reset</button>
+        <button *ngIf="!isEditMode" type="button" class="secondary-btn" (click)="resetForm()">Reset</button>
+        <button *ngIf="isEditMode" type="button" class="secondary-btn" (click)="selectTab('list')">Cancel</button>
       </div>
     </form>
   </section>
@@ -157,9 +194,9 @@
           <tr>
             <th>Requirement Code</th>
             <th>Requirement Name</th>
-            <th>Skills Required</th>
+            <th>Position Details</th>
             <th>Experience (Years)</th>
-            <th>Resource Count</th>
+            <th>No. of Positions</th>
             <th>Status</th>
             <th>Actions</th>
           </tr>
@@ -168,7 +205,15 @@
           <tr *ngFor="let requirement of requirements">
             <td>{{ requirement.requirementCode || requirement.requirementId }}</td>
             <td>{{ requirement.requirementName }}</td>
-            <td>{{ getSkillsDisplay(requirement.skills) }}</td>
+            <td>
+              <button type="button" class="openings-eye-btn"
+                [matTooltip]="getOpeningsTooltip(requirement.openings)"
+                matTooltipPosition="above"
+                matTooltipClass="openings-tooltip"
+                [attr.aria-label]="getOpeningsTooltip(requirement.openings)">
+                <mat-icon>visibility</mat-icon>
+              </button>
+            </td>
             <td>
               <ng-container *ngIf="requirement.maximumExperience === null; else boundedExperience">
                 {{ requirement.minimumExperience }}+ years

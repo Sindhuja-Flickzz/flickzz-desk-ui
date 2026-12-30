@@ -1,5 +1,10 @@
 import { Component, OnInit } from '@angular/core';
-import { AbstractControl, FormArray, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
+import { CommonModule } from '@angular/common';
+import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { USER_ROLES } from '../../data/app_constants';
 import { AgentMaster } from '../../models/agent-master';
 import { SkillMaster } from '../../models/skill-master';
@@ -7,10 +12,13 @@ import { Requirement, RequirementOpening, RequirementRequest, RequirementSkill }
 import { AgentService } from '../../service/agent.service';
 import { SkillService } from '../../service/skill.service';
 import { RequirementService } from '../../service/requirement.service';
+import { ConfirmationDialogComponent, ConfirmationDialogData } from '../../shared/confirmation-dialog/confirmation-dialog.component';
+import { PreviousPageDirective } from '../../shared/previous-page.directive';
 
 interface AgentOption {
   agentId: number;
   agentName: string;
+  mailId?: string;
 }
 
 interface RequirementFormErrors {
@@ -20,12 +28,22 @@ interface RequirementFormErrors {
 @Component({
   selector: 'app-requirement',
   templateUrl: './requirementcomponent.component.html',
-  styleUrls: ['./requirementcomponent.component.scss']
+  styleUrls: ['./requirementcomponent.component.scss'],
+  standalone: true,
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    MatAutocompleteModule,
+    MatDialogModule,
+    MatIconModule,
+    MatTooltipModule,
+    PreviousPageDirective
+  ]
 })
 export class RequirementComponent implements OnInit {
   requirementForm: FormGroup;
   activeTab: 'create' | 'list' = 'create';
-  pageTitle = 'Create Requirement';
+  pageTitle = 'Create Openings';
   isEditMode = false;
   private editingRequirementId: string | number | null = null;
   userOrgId = localStorage.getItem('userOrgId') || '';
@@ -34,7 +52,13 @@ export class RequirementComponent implements OnInit {
   filteredSkills: SkillMaster[][] = [];
   openingSkills: RequirementSkill[][] = [];
   openingSkillErrors: string[] = [];
+  importRowNumbers: Array<number | null> = [];
+  importRowsProcessed = 0;
+  importEmptyRowsSkipped = 0;
+  importError = '';
+  importSummaryVisible = false;
   activeAgents: AgentOption[] = [];
+  agentsLoaded = false;
   agentSuggestions: AgentOption[][] = [];
   formError: RequirementFormErrors = {};
   submitError = '';
@@ -44,13 +68,15 @@ export class RequirementComponent implements OnInit {
   agentLoadError = '';
   loading = false;
   isSubmitting = false;
+  isImporting = false;
   updatingRequirementId: number | null = null;
 
   constructor(
     private fb: FormBuilder,
     private requirementService: RequirementService,
     private skillService: SkillService,
-    private agentService: AgentService
+    private agentService: AgentService,
+    private dialog: MatDialog
   ) {
     this.requirementForm = this.fb.group({
       requirementCode: [{ value: '', disabled: true }],
@@ -71,8 +97,28 @@ export class RequirementComponent implements OnInit {
   }
 
   get totalResources(): number {
-    return this.openingSkills.reduce((total, _skills, index) =>
-      total + (Number(this.openings.at(index)?.get('requiredResourceCount')?.value) || 0), 0);
+    return this.openings.controls.reduce((total, opening) =>
+      total + (Number(opening.get('requiredResourceCount')?.value) || 0), 0);
+  }
+
+  get hasUnresolvedImportErrors(): boolean {
+    return this.importRowNumbers.some((rowNumber, index) =>
+      rowNumber !== null && this.getOpeningErrors(index).length > 0);
+  }
+
+  get importedRowsSuccessfully(): number {
+    return this.importRowNumbers.reduce<number>((count, rowNumber, index) =>
+      count + (rowNumber !== null && this.getOpeningErrors(index).length === 0 ? 1 : 0), 0);
+  }
+
+  get importedRowsInvalid(): number {
+    return this.importRowNumbers.reduce<number>((count, rowNumber, index) =>
+      count + (rowNumber !== null && this.getOpeningErrors(index).length > 0 ? 1 : 0), 0);
+  }
+
+  get importedRowsRemoved(): number {
+    return Math.max(0, this.importRowsProcessed -
+      this.importRowNumbers.filter(rowNumber => rowNumber !== null).length);
   }
 
   selectTab(tab: 'create' | 'list'): void {
@@ -82,7 +128,7 @@ export class RequirementComponent implements OnInit {
     this.submitSuccess = '';
     if (tab === 'list') {
       this.isEditMode = false;
-      this.pageTitle = 'Create Requirement';
+      this.pageTitle = 'Create Openings';
       this.resetForm();
       this.loadRequirements();
     } else if (!this.isEditMode) {
@@ -122,10 +168,13 @@ export class RequirementComponent implements OnInit {
     this.filteredSkills.push([]);
     this.openingSkillErrors.push('');
     this.agentSuggestions.push([]);
+    this.importRowNumbers.push(null);
   }
 
   removeOpening(index: number): void {
-    if (this.openings.length <= 1) {
+    const invalidImportedLastRow = this.importRowNumbers[index] !== null &&
+      this.getOpeningErrors(index).length > 0;
+    if (this.openings.length <= 1 && !invalidImportedLastRow) {
       return;
     }
     this.openings.removeAt(index);
@@ -133,6 +182,203 @@ export class RequirementComponent implements OnInit {
     this.filteredSkills.splice(index, 1);
     this.openingSkillErrors.splice(index, 1);
     this.agentSuggestions.splice(index, 1);
+    this.importRowNumbers.splice(index, 1);
+  }
+
+  getOpeningErrors(index: number): string[] {
+    const opening = this.openings.at(index);
+    if (!opening) {
+      return [];
+    }
+
+    const errors: string[] = [];
+    if (!String(opening.get('designation')?.value || '').trim()) {
+      errors.push('Job Designation is required.');
+    }
+    if (!this.openingSkills[index]?.length) {
+      errors.push('At least one skill is required.');
+    }
+
+    const experience = opening.get('yearsOfExperience')?.value;
+    if (experience === null || experience === undefined || experience === '') {
+      errors.push('Experience (Years) is required.');
+    } else if (!Number.isFinite(Number(experience)) || Number(experience) <= 0) {
+      errors.push('Experience (Years) must be a positive number; decimals are supported.');
+    }
+
+    const resourceCount = Number(opening.get('requiredResourceCount')?.value);
+    if (!Number.isInteger(resourceCount) || resourceCount <= 0) {
+      errors.push('No. of Positions must be a positive integer.');
+    }
+
+    const agentId = Number(opening.get('personResponsibleAgentId')?.value);
+    if (!Number.isFinite(agentId) || !this.activeAgents.some(agent => agent.agentId === agentId)) {
+      errors.push('Person Responsible Email must match an active organization user.');
+    }
+    return errors;
+  }
+
+  onExcelFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) {
+      return;
+    }
+
+    if (!file.name.toLowerCase().endsWith('.xlsx')) {
+      this.importError = 'Select an Excel .xlsx file.';
+      return;
+    }
+
+    this.importError = '';
+    if (!this.hasExistingOpeningData()) {
+      void this.importExcelFile(file);
+      return;
+    }
+
+    const dialogData: ConfirmationDialogData = {
+      title: 'Replace opening details?',
+      message: 'Uploading this file will replace the opening rows currently in the table. Continue?',
+      confirmText: 'Replace rows',
+      cancelText: 'Keep existing rows',
+      type: 'info'
+    };
+    this.dialog.open<ConfirmationDialogComponent, ConfirmationDialogData, boolean>(
+      ConfirmationDialogComponent,
+      { width: '420px', data: dialogData }
+    ).afterClosed().subscribe(confirmed => {
+      if (confirmed) {
+        void this.importExcelFile(file);
+      }
+    });
+  }
+
+  async downloadExcelTemplate(): Promise<void> {
+    try {
+      const { RequirementExcelService } = await import('../../service/requirement-excel.service');
+      const blob = await new RequirementExcelService().createTemplate();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'requirement-openings-template.xlsx';
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    } catch (error) {
+      console.error('Failed to generate requirement Excel template:', error);
+      this.importError = 'Unable to generate the Excel template. Please try again.';
+    }
+  }
+
+  async importExcelFile(file: File): Promise<void> {
+    this.importError = '';
+    if (!file.name.toLowerCase().endsWith('.xlsx')) {
+      this.importError = 'Select an Excel .xlsx file.';
+      return;
+    }
+
+    this.isImporting = true;
+    try {
+      const { RequirementExcelService } = await import('../../service/requirement-excel.service');
+      const excelImport = await new RequirementExcelService().parseFile(file);
+      const importedRows = excelImport.rows.map(row => {
+        const agent = row.personResponsibleEmail
+          ? this.activeAgents.find(candidate =>
+            candidate.mailId?.trim().toLowerCase() === row.personResponsibleEmail.toLowerCase())
+          : undefined;
+        return {
+          rowNumber: row.rowNumber,
+          designation: row.designation,
+          skills: this.parseImportedSkills(row.skills),
+          yearsOfExperience: this.parseImportedNumber(row.yearsOfExperience),
+          requiredResourceCount: this.parseImportedNumber(row.requiredResourceCount),
+          personResponsibleQuery: agent?.agentName || row.personResponsibleEmail,
+          personResponsibleAgentId: agent?.agentId ?? null
+        };
+      });
+
+      if (importedRows.length === 0) {
+        this.importError = `No opening rows were found; the existing table was not changed.${
+          excelImport.emptyRowsSkipped
+            ? ` ${excelImport.emptyRowsSkipped} empty row(s) were skipped.`
+            : ''
+        }`;
+        return;
+      }
+
+      this.clearOpenings();
+      importedRows.forEach(row => {
+        this.addOpening();
+        const index = this.openings.length - 1;
+        this.openings.at(index).patchValue({
+          designation: row.designation,
+          yearsOfExperience: row.yearsOfExperience,
+          requiredResourceCount: row.requiredResourceCount,
+          personResponsibleAgentId: row.personResponsibleAgentId,
+          personResponsibleQuery: row.personResponsibleQuery
+        });
+        this.openingSkills[index] = row.skills;
+        this.importRowNumbers[index] = row.rowNumber;
+      });
+      this.importRowsProcessed = importedRows.length;
+      this.importEmptyRowsSkipped = excelImport.emptyRowsSkipped;
+      this.importSummaryVisible = true;
+    } catch (error) {
+      if (!(error instanceof Error && error.name === 'RequirementExcelError')) {
+        console.error('Failed to parse requirement Excel file:', error);
+      }
+      this.importError = error instanceof Error
+        ? error.message
+        : 'Unable to read this Excel workbook. Check that it is a valid, unprotected .xlsx file.';
+    } finally {
+      this.isImporting = false;
+    }
+  }
+
+  private hasExistingOpeningData(): boolean {
+    return this.openings.controls.some((opening, index) =>
+      !!String(opening.get('designation')?.value || '').trim() ||
+      !!String(opening.get('skillName')?.value || '').trim() ||
+      !!this.openingSkills[index]?.length ||
+      (opening.get('yearsOfExperience')?.value !== null &&
+        opening.get('yearsOfExperience')?.value !== undefined &&
+        opening.get('yearsOfExperience')?.value !== '') ||
+      !!opening.get('personResponsibleAgentId')?.value ||
+      (Number(opening.get('requiredResourceCount')?.value) !== 1 &&
+        opening.get('requiredResourceCount')?.value !== null)
+    );
+  }
+
+  private clearOpenings(): void {
+    this.openings.clear();
+    this.openingSkills = [];
+    this.filteredSkills = [];
+    this.openingSkillErrors = [];
+    this.agentSuggestions = [];
+    this.importRowNumbers = [];
+  }
+
+  private parseImportedSkills(value: string): RequirementSkill[] {
+    const seen = new Set<string>();
+    return value.split(',').map(name => name.trim()).filter(name => {
+      const key = name.toLowerCase();
+      if (!key || seen.has(key)) {
+        return false;
+      }
+      seen.add(key);
+      return true;
+    }).map(name => {
+      const match = this.skills.find(skill => skill.skillName.trim().toLowerCase() === name.toLowerCase());
+      return match ? { skillId: match.skillId } : { skillName: name };
+    });
+  }
+
+  private parseImportedNumber(value: string): number | string | null {
+    if (!value) {
+      return null;
+    }
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : value;
   }
 
   onOpeningSkillSearch(index: number): void {
@@ -194,10 +440,44 @@ export class RequirementComponent implements OnInit {
     return skills.map(skill => this.getSkillLabel(skill)).join(', ');
   }
 
+  getOpeningsDisplay(openings?: RequirementOpening[]): string {
+    if (!openings?.length) {
+      return '-';
+    }
+    return openings
+      .map(opening => opening.designation?.trim())
+      .filter((designation): designation is string => !!designation)
+      .join(', ') || '-';
+  }
+
+  getOpeningsTooltip(openings?: RequirementOpening[]): string {
+    if (!openings?.length) {
+      return 'No openings';
+    }
+    return openings.map((opening, index) => {
+      const designation = opening.designation?.trim() || '-';
+      const skills = this.getSkillsDisplay(opening.skills || []);
+      const experience = opening.yearsOfExperience ?? '-';
+      const resources = opening.requiredResourceCount ?? '-';
+      const responsibleAgent = opening.personResponsibleAgent?.agentName ||
+        this.activeAgents.find(agent => agent.agentId === opening.personResponsibleAgentId)?.agentName ||
+        '-';
+      // return [
+      //   `${index + 1}. ${designation}`,
+      //   `Skills: ${skills || '-'}`,
+      //   `Year of Exp: ${experience}`,
+      //   `Required Resources: ${resources}`,
+      //   `Person Responsible: ${responsibleAgent}`
+      // ].join('\n');
+      return [`${index + 1}. ${designation}`].join('\n');
+    }).join('\n\n');
+  }
+
   loadActiveAgents(): void {
     this.userOrgId = localStorage.getItem('userOrgId') || this.userOrgId;
     if (!this.userOrgId) {
       this.agentLoadError = 'Organization information is unavailable; responsible agents cannot be loaded.';
+      this.agentsLoaded = true;
       return;
     }
     this.agentService.getActiveAgentList(this.userOrgId).subscribe({
@@ -205,17 +485,21 @@ export class RequirementComponent implements OnInit {
         const result = this.unwrapArray<AgentMaster>(response);
         if (!result) {
           this.agentLoadError = 'Unable to load active agents.';
+          this.agentsLoaded = true;
           return;
         }
         this.activeAgents = result.map(agent => ({
           agentId: Number(agent.agentId),
-          agentName: String(agent.agentName || '')
+          agentName: String(agent.agentName || ''),
+          mailId: String(agent.mailId || '')
         })).filter(agent => Number.isFinite(agent.agentId) && agent.agentName.trim());
         this.agentLoadError = '';
+        this.agentsLoaded = true;
       },
       error: err => {
         console.error('Failed to load active agents:', err);
         this.agentLoadError = err.error?.description || err.error?.message || 'Failed to load active agents.';
+        this.agentsLoaded = true;
       }
     });
   }
@@ -225,7 +509,8 @@ export class RequirementComponent implements OnInit {
     row.patchValue({ personResponsibleAgentId: null }, { emitEvent: false });
     const query = String(row.get('personResponsibleQuery')?.value || '').trim().toLowerCase();
     this.agentSuggestions[index] = query
-      ? this.activeAgents.filter(agent => agent.agentName.toLowerCase().includes(query))
+      ? this.activeAgents.filter(agent =>
+        agent.agentName.toLowerCase().includes(query) || agent.mailId?.toLowerCase().includes(query))
       : [];
   }
 
@@ -238,11 +523,24 @@ export class RequirementComponent implements OnInit {
   }
 
   onSave(): void {
+    if (this.isSubmitting || this.isImporting) {
+      return;
+    }
+
     this.formError = {};
     this.submitError = '';
     this.submitSuccess = '';
     this.requirementForm.markAllAsTouched();
     this.openingSkillErrors = this.openings.controls.map(() => '');
+
+    if (this.hasUnresolvedImportErrors) {
+      this.submitError = 'Resolve or remove all invalid Excel rows before creating the requirement.';
+      return;
+    }
+    if (this.openings.length === 0) {
+      this.submitError = 'Add at least one opening before creating the requirement.';
+      return;
+    }
 
     if (!String(this.requirementForm.get('requirementName')?.value || '').trim()) {
       this.formError.requirementName = 'Requirement name is required.';
@@ -285,7 +583,6 @@ export class RequirementComponent implements OnInit {
       requirementCode: String(requirementCode),
       requirementName: String(this.requirementForm.get('requirementName')?.value || '').trim(),
       openings,
-      skills: firstOpening.skills,
       minimumExperience: firstOpening.yearsOfExperience,
       maximumExperience: null,
       numberOfResources: this.totalResources,
@@ -340,6 +637,11 @@ export class RequirementComponent implements OnInit {
     this.filteredSkills = [];
     this.openingSkillErrors = [];
     this.agentSuggestions = [];
+    this.importRowNumbers = [];
+    this.importRowsProcessed = 0;
+    this.importEmptyRowsSkipped = 0;
+    this.importError = '';
+    this.importSummaryVisible = false;
     openingsToEdit.forEach(opening => {
       this.addOpening();
       const index = this.openings.length - 1;
@@ -436,11 +738,16 @@ export class RequirementComponent implements OnInit {
     this.filteredSkills = [];
     this.openingSkillErrors = [];
     this.agentSuggestions = [];
+    this.importRowNumbers = [];
+    this.importRowsProcessed = 0;
+    this.importEmptyRowsSkipped = 0;
+    this.importError = '';
+    this.importSummaryVisible = false;
     this.addOpening();
     this.formError = {};
     this.isEditMode = false;
     this.editingRequirementId = null;
-    this.pageTitle = 'Create Requirement';
+    this.pageTitle = 'Create Openings';
     if (this.activeTab === 'create') {
       this.loadRequirementCode();
     }
