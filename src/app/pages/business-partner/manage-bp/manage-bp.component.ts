@@ -96,7 +96,7 @@ export class ManageBpComponent implements OnInit {
     }
 
     this.loadingBpList = true;
-    this.companyService.getServiceProviderList(this.orgId).subscribe({
+    this.companyService.getServiceActiveProviderList(this.orgId).subscribe({
       next: (response) => {
         this.bpOptions = (response as any).attributes || response || [];
         this.internalBpId = this.getInternalBpId(this.bpOptions);

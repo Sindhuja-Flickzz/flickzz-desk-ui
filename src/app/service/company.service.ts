@@ -36,6 +36,10 @@ export class CompanyService {
     return this.http.get<CompanyMaster[]>(`${this.baseUrl}/company/list`);
   }
 
+  getServiceActiveProviderList(orgId: number): Observable<CompanyRole[]> {
+     return this.http.get<CompanyRole[]>(`${this.baseUrl}/company/active/provider/list/${orgId}`);
+  }
+  
   getServiceProviderList(orgId: number): Observable<CompanyRole[]> {
      return this.http.get<CompanyRole[]>(`${this.baseUrl}/company/provider/list/${orgId}`);
   }

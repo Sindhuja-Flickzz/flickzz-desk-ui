@@ -516,7 +516,7 @@ export class RitmSubtaskComponent implements OnInit, OnDestroy {
   }
 
   private loadPrioritiesAndCategories(): void {
-    this.companyService.getServiceProviderList(Number(this.orgId)).subscribe({
+    this.companyService.getServiceActiveProviderList(Number(this.orgId)).subscribe({
       next: response => {
         const partners = this.normalizeArray<any>((response as any).attributes);
         const matchingRole = partners.find((bp: any) =>

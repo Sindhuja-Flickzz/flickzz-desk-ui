@@ -103,14 +103,14 @@ export class ProfileComponent implements OnInit, OnDestroy {
   }
 
   loadInitialData() {    
-    this.agentService.getCalendarList(this.userOrgId).subscribe({
+    this.agentService.getActiveCalendarList(this.userOrgId).subscribe({
       next: (response) => {
         this.calendars = (response as any).attributes || [];
       },
       error: () => { this.calendars = []; }
     });
 
-    this.agentService.getSkillsList(this.userOrgId).subscribe({
+    this.agentService.getActiveSkillsList(this.userOrgId).subscribe({
       next: (response) => {
         this.skills = (response as any).attributes || [];
       },

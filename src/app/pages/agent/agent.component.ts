@@ -151,7 +151,7 @@ export class AgentComponent implements OnInit {
   loadAllData(): void {
     this.loading = true;
 
-    this.agentService.getCalendarList(this.userOrgId).subscribe({
+    this.agentService.getActiveCalendarList(this.userOrgId).subscribe({
       next: (response) => {
         this.calendars = (response as any).attributes || [];
         this.setDefaultOrganizationAndCalendar();
@@ -159,7 +159,7 @@ export class AgentComponent implements OnInit {
       error: () => { this.calendars = []; }
     });
 
-    this.agentService.getSkillsList(this.userOrgId).subscribe({
+    this.agentService.getActiveSkillsList(this.userOrgId).subscribe({
       next: (response) => {
         this.skills = (response as any).attributes || [];
         this.suggestedSkills = this.skills;
@@ -189,7 +189,7 @@ export class AgentComponent implements OnInit {
       }
     });
 
-    this.roleService.getAllRoles(Number(this.userOrgId)).subscribe({
+    this.roleService.getAllActiveRoles(Number(this.userOrgId)).subscribe({
       next: (response) => {
         this.roles = Array.isArray(response) ? response : response.attributes || [];
         this.roles = this.roles
@@ -643,7 +643,7 @@ export class AgentComponent implements OnInit {
       agentName: this.agentForm.value.agentName,
       mailId: this.agentForm.value.mailId,
       accessId: this.agentForm.value.accessId,
-      roleIds: this.agentForm.value.roleId ? [Number(this.agentForm.value.roleId)] : [],
+      roleId: this.agentForm.value.roleId,
       phoneCode: this.selectedCountry ? this.selectedCountry.phoneCode : '',
       phoneNumber: this.agentForm.value.phoneNumber,
       orgId: Number(this.userOrgId),

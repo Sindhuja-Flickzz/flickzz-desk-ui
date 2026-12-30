@@ -24,6 +24,12 @@ describe('PermissionService', () => {
     expect(service.canAccessPage('settings-page')).toBeFalse();
   });
 
+  it('allows an agent to access the manpower assignment route', () => {
+    localStorage.setItem('userRole', 'Agent');
+
+    expect(service.canAccessRoute('manpower-assignment')).toBeTrue();
+  });
+
   it('allows a user-specific override to grant access', () => {
     localStorage.setItem('userRole', 'Admin');
     localStorage.setItem('userEmail', 'agent@example.com');
@@ -54,6 +60,24 @@ describe('PermissionService', () => {
     expect(sidebar.map(item => item.menuName)).toEqual([
       'ServiceCentral',
       'Project Management'
+    ]);
+  });
+
+  it('lists all configured organization settings menus', () => {
+    localStorage.setItem('userRole', 'Admin');
+
+    const settings = service.getSidebarItems().find(item => item.menuName === 'Settings');
+    const organization = settings?.subMenus.find(item => item.subMenuName === 'Organization');
+
+    expect(organization?.childSubMenus.map(item => item.subMenuName)).toEqual([
+      'Organization Settings',
+      'Business Partner',
+      'Environment'
+    ]);
+    expect(organization?.childSubMenus.map(item => item.route)).toEqual([
+      'settings',
+      'business-partner',
+      'system-audit'
     ]);
   });
 

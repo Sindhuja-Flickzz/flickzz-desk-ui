@@ -106,7 +106,7 @@ export class PriorityComponent implements OnInit {
   loadPriorityList(): void {
     this.loading = true;
     if(this.businessPartnerId == null && this.orgId != null) {
-        this.companyService.getServiceProviderList(this.orgId).subscribe({
+        this.companyService.getServiceActiveProviderList(this.orgId).subscribe({
         next: (response) => {
           this.bpOptions = (response as any).attributes || response || [];
           const matchingRole = this.bpOptions.find((bp) => {

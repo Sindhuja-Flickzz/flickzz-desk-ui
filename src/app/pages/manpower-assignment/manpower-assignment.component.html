@@ -1,0 +1,174 @@
+<main class="manpower-page">
+  <div class="tabs">
+    <button type="button" class="save-btn header-back" appPreviousPage aria-label="Go back">
+      <mat-icon>chevron_left</mat-icon>
+    </button>
+    <button type="button" class="tab-btn" [class.active]="activeTab === 'create'" (click)="selectTab('create')">Create</button>
+    <button type="button" class="tab-btn" [class.active]="activeTab === 'list'" (click)="selectTab('list')">List</button>
+  </div>
+
+  <section *ngIf="activeTab === 'create'" class="panel">
+    <div class="page-header">
+      <div>
+        <h2>Manpower Assignment</h2>
+        <p>Validate and assign resources received from your business partners.</p>
+      </div>
+    </div>
+
+    <section class="form-section">
+      <h2>1. Requirement &amp; Partner Details</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label for="requirement">Requirement <span class="required">*</span></label>
+          <select id="requirement" [(ngModel)]="selectedRequirementId" (ngModelChange)="onRequirementChange()"
+            [disabled]="loadingRequirements">
+            <option [ngValue]="null">Select requirement</option>
+            <option *ngFor="let requirement of requirements" [ngValue]="requirement.requirementId">
+              {{ requirement.requirementCode || ('REQ-' + requirement.requirementId) }} — {{ requirement.requirementName || requirement.title || 'Requirement' }}
+            </option>
+          </select>
+          <span *ngIf="loadingRequirements" class="hint">Loading active requirements…</span>
+          <span *ngIf="requirementError" class="error">{{ requirementError }}</span>
+        </div>
+
+        <div class="field">
+          <label for="businessPartner">Business Partner <span class="required">*</span></label>
+          <select id="businessPartner" [(ngModel)]="selectedPartnerId" (ngModelChange)="onPartnerChange()"
+            [disabled]="selectedRequirementId === null || loadingPartners">
+            <option [ngValue]="null">Select business partner</option>
+            <option *ngFor="let partner of businessPartners" [ngValue]="partner.companyId">
+              {{ partner.companyName }} ({{ partner.refNo }})
+            </option>
+          </select>
+          <span *ngIf="loadingPartners" class="hint">Loading business partners…</span>
+          <span *ngIf="partnerError" class="error">{{ partnerError }}</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="form-section">
+      <h2>2. Add Agent Details</h2>
+      <div class="field">
+        <label for="agentEmails">Agent Email Addresses <span class="required">*</span></label>
+        <textarea id="agentEmails" [(ngModel)]="agentEmails" rows="3"
+          placeholder="Enter one email per line"></textarea>
+        <span class="hint">Enter one email per line. Commas and semicolons are also accepted.</span>
+      </div>
+      <div class="section-actions">
+        <button type="button" class="primary-btn" (click)="validateAgents()"
+          [disabled]="validatingAgents || selectedRequirementId === null || selectedPartnerId === null">
+          <mat-icon>check</mat-icon>
+          {{ validatingAgents ? 'Validating…' : 'Validate Agents' }}
+        </button>
+      </div>
+      <p *ngIf="validationError" class="error form-message">{{ validationError }}</p>
+    </section>
+
+    <section *ngIf="validationResults.length > 0" class="form-section results-section">
+      <div class="section-heading">
+        <div>
+          <h2>3. Validation Results</h2>
+          <p>{{ eligibleAgents.length }} of {{ validationResults.length }} agents are eligible for this requirement.</p>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="results-table">
+          <thead>
+            <tr>
+              <th class="select-column">
+                <input type="checkbox" aria-label="Select all eligible agents"
+                  [checked]="allEligibleSelected"
+                  [disabled]="eligibleAgents.length === 0"
+                  (change)="onSelectAllChange($event)" />
+              </th>
+              <th>Partner Email ID</th>
+              <th>Company Email ID <span class="required">*</span></th>
+              <th>Centralized Access</th>
+              <th>Status</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let agent of validationResults">
+              <td class="select-column">
+                <input type="checkbox" [(ngModel)]="agent.selected" [name]="'selected-' + agent.bpAgentEmail"
+                  [disabled]="!agent.matches" [attr.aria-label]="'Select ' + agent.bpAgentEmail" />
+              </td>
+              <td class="agent-email">{{ agent.bpAgentEmail }}</td>
+              <td>
+                <input class="company-email-input" type="email" [(ngModel)]="agent.companyEmail"
+                  [name]="'company-email-' + agent.bpAgentEmail" placeholder="Enter company email"
+                  [disabled]="!agent.selected" />
+              </td>
+              <td>
+                <label class="toggle-control">
+                  <input type="checkbox" [(ngModel)]="agent.centralizedAccess"
+                    [name]="'centralized-access-' + agent.bpAgentEmail" [disabled]="!agent.selected" />
+                  <span class="toggle-track"></span>
+                  <span>{{ agent.centralizedAccess ? 'Enable' : 'Disable' }}</span>
+                </label>
+              </td>
+              <td>
+                <span class="status-pill" [class.valid]="agent.matches" [class.invalid]="!agent.matches">
+                  <mat-icon>{{ agent.matches ? 'check_circle' : 'cancel' }}</mat-icon>
+                  {{ agent.matches ? 'Valid' : 'Not Eligible' }}
+                </span>
+              </td>
+              <td class="remarks">
+                <span>{{ agent.matches ? 'Eligible for this requirement' : 'Does not match the requirement' }}</span>
+                <small *ngIf="agent.skills.length > 0">{{ formatSkills(agent.skills) }}</small>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div *ngIf="assignmentError" class="error form-message">{{ assignmentError }}</div>
+    <div *ngIf="assignmentSuccess" class="success form-message">{{ assignmentSuccess }}</div>
+    <footer class="assignment-actions" *ngIf="validationResults.length > 0">
+      <button type="button" class="primary-btn assign-btn" (click)="assignSelectedAgents()"
+        [disabled]="assigningAgents || eligibleAgents.length === 0">
+        <mat-icon>groups</mat-icon>
+        {{ assigningAgents ? 'Assigning…' : 'Assign Selected Agents' }}
+      </button>
+    </footer>
+  </section>
+
+  <section *ngIf="activeTab === 'list'" class="panel">
+    <div class="page-header">
+      <h2>Manpower Assignment List</h2>
+      <button type="button" class="secondary-btn" (click)="loadAssignments()" [disabled]="loadingAssignments">
+        {{ loadingAssignments ? 'Loading…' : 'Refresh' }}
+      </button>
+    </div>
+
+    <p *ngIf="listError" class="error">{{ listError }}</p>
+    <p *ngIf="loadingAssignments" class="hint">Loading assignments…</p>
+    <p *ngIf="!loadingAssignments && !listError && assignments.length === 0" class="empty-state">No manpower assignments found.</p>
+
+    <div *ngIf="!loadingAssignments && assignments.length > 0" class="table-scroll">
+      <table class="results-table list-table">
+        <thead>
+          <tr>
+            <th>Requirement</th>
+            <th>Partner Agent Email</th>
+            <th>Company Email</th>
+            <th>Centralized Access</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let assignment of assignments">
+            <td>{{ getRequirementName(assignment) }}</td>
+            <td>{{ assignment.bpAgentEmail || '-' }}</td>
+            <td>{{ assignment.companyEmail || '-' }}</td>
+            <td>{{ assignment.centralizedAccess ? 'Enabled' : 'Disabled' }}</td>
+            <td>{{ assignment.status || '-' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>

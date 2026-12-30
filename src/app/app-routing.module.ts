@@ -291,6 +291,30 @@ const routes: Routes = [
     }
   },
   {
+    path: 'requirement',
+    loadComponent: () => import('./pages/requirement/requirementcomponent.component')
+      .then(module => module.RequirementComponent),
+    canActivate: [authGuard, permissionGuard],
+    data: {
+      breadcrumb: settingsBreadcrumb('Resource Management', 'Requirements')
+    }
+  },
+  {
+    path: 'requirement-proposals',
+    loadComponent: () => import('./pages/requirement-proposals/requirement-proposals.component')
+      .then(module => module.RequirementProposalsComponent),
+    canActivate: [authGuard, permissionGuard],
+    data: {
+      breadcrumb: settingsBreadcrumb('Resource Management', 'Requirements & Proposals')
+    }
+  },
+  {
+    path: 'manpower-assignment',
+    loadComponent: () => import('./pages/manpower-assignment/manpower-assignment.component')
+      .then(m => m.ManpowerAssignmentComponent),
+    canActivate: [authGuard, permissionGuard]
+  },
+  {
     path: 'services',
     loadChildren: () => import('./pages/services/services.module').then(m => m.ServicesModule),
     canActivate: [authGuard, permissionGuard],

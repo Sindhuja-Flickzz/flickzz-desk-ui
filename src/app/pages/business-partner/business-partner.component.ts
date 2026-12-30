@@ -10,7 +10,8 @@ export class BusinessPartnerComponent {
   tiles = [
     { title: 'Assign BP', route: '/company/bp-assignment' },
     { title: 'Manage BP', route: '/company/manage-bp' },
-    { title: 'Create Requirement', route: '/company/requirement' },
+    { title: 'Requirements & Proposals', route: '/requirement-proposals' },
+    { title: 'Manpower assignment', route: '/manpower-assignment' },
   ];
 
   constructor(private router: Router) {}

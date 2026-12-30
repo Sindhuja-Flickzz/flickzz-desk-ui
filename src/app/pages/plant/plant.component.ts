@@ -129,7 +129,7 @@ export class PlantComponent implements OnInit {
       error: () => { this.countries = []; }
     });
 
-    this.plantService.getAllCalendars(this.userOrgId).subscribe({
+    this.plantService.getAllActiveCalendars(this.userOrgId).subscribe({
       next: (response) => { this.calendars = (response as any).attributes || []; },
       error: () => { this.calendars = []; }
     });

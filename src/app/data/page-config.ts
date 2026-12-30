@@ -129,6 +129,28 @@ export const PAGE_CONFIGS: PageConfig[] = [
     }
   },
   {
+    pageKey: 'business-partner',
+    route: 'business-partner',
+    roles: ALL_ROLES,
+    sidebar: {
+      id: 30102,
+      label: 'Business Partner',
+      parentKey: 'settings-organization',
+      order: 20
+    }
+  },
+  {
+    pageKey: 'system-audit',
+    route: 'system-audit',
+    roles: ALL_ROLES,
+    sidebar: {
+      id: 30103,
+      label: 'Environment',
+      parentKey: 'settings-organization',
+      order: 30
+    }
+  },
+  {
     pageKey: 'settings-template',
     roles: ALL_ROLES,
     sidebar: {
@@ -227,11 +249,13 @@ export const PAGE_CONFIGS: PageConfig[] = [
   { pageKey: 'plant', route: 'plant', roles: ALL_ROLES },
   { pageKey: 'request-approver', route: 'request-approver', roles: ALL_ROLES },
   { pageKey: 'number-range', route: 'number-range', roles: ALL_ROLES },
-  { pageKey: 'business-partner', route: 'business-partner', roles: ALL_ROLES },
   { pageKey: 'priority', route: 'priority', roles: ALL_ROLES },
   { pageKey: 'impact', route: 'impact', roles: ALL_ROLES },
   { pageKey: 'ritm-status', route: 'ritm-status', roles: ALL_ROLES },
   { pageKey: 'skill', route: 'skill', roles: ALL_ROLES },
+  { pageKey: 'requirement', route: 'requirement', roles: ALL_ROLES },
+  { pageKey: 'requirement-proposals', route: 'requirement-proposals', roles: ALL_ROLES },
+  { pageKey: 'manpower-assignment', route: 'manpower-assignment', roles: ALL_ROLES },
   { pageKey: 'services', route: 'services', roles: ALL_ROLES },
   { pageKey: 'role', route: 'role', roles: ALL_ROLES },
   { pageKey: 'work-item', route: 'work-item', roles: ALL_ROLES },
@@ -253,8 +277,7 @@ export const PAGE_CONFIGS: PageConfig[] = [
   { pageKey: 'agent-details', route: 'agent/:agentId/:requestType', roles: ALL_ROLES },
   { pageKey: 'ritm-subtask', route: 'ritm-subtask', roles: ALL_ROLES },
   { pageKey: 'ticket', route: 'ticket', roles: ALL_ROLES },
-  { pageKey: 'ticket-type', route: 'ticket/:requestType', roles: ALL_ROLES },
-  { pageKey: 'system-audit', route: 'system-audit', roles: ALL_ROLES }
+  { pageKey: 'ticket-type', route: 'ticket/:requestType', roles: ALL_ROLES }
 ];
 
 export const USER_PERMISSION_OVERRIDES: Record<string, UserPermissionOverride[]> = {};
