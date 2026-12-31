@@ -4,6 +4,7 @@ export interface RequirementSkill {
 }
 
 export interface RequirementOpening {
+  openingId?: number;
   designation: string;
   skills: RequirementSkill[];
   yearsOfExperience: number;

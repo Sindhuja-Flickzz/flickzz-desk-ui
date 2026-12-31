@@ -165,7 +165,12 @@ describe('ApprovalComponent', () => {
         requestType: 'RITM',
         ticket: { ticketId: 84 },
         ticketNumber: 'RITM260831',
-        templateDetails: [{ fieldId: 8, fieldName: 'Short Description', value: 'Short description test1' }],
+        templateDetails: [{
+          fieldId: 8,
+          fieldName: 'Short Description',
+          value: 'Short description test1',
+          showInInfoPage: true
+        }],
         isGroupApprover: true,
         approverConfig: { approverConfigId: 5, approverCode: 'AC003' },
         approverAgent: { agentId: 3, agentName: 'BPAgentOne' },

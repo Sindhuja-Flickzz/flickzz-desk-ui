@@ -309,6 +309,12 @@ const routes: Routes = [
     }
   },
   {
+    path: 'partner-collaboration',
+    loadComponent: () => import('./pages/partner-collaboration/partner-collaboration.component')
+      .then(module => module.PartnerCollaborationComponent),
+    canActivate: [authGuard, permissionGuard]
+  },
+  {
     path: 'manpower-assignment',
     loadComponent: () => import('./pages/manpower-assignment/manpower-assignment.component')
       .then(m => m.ManpowerAssignmentComponent),

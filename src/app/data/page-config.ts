@@ -255,6 +255,7 @@ export const PAGE_CONFIGS: PageConfig[] = [
   { pageKey: 'skill', route: 'skill', roles: ALL_ROLES },
   { pageKey: 'requirement', route: 'requirement', roles: ALL_ROLES },
   { pageKey: 'requirement-proposals', route: 'requirement-proposals', roles: ALL_ROLES },
+  { pageKey: 'partner-collaboration', route: 'partner-collaboration', roles: ALL_ROLES },
   { pageKey: 'manpower-assignment', route: 'manpower-assignment', roles: ALL_ROLES },
   { pageKey: 'services', route: 'services', roles: ALL_ROLES },
   { pageKey: 'role', route: 'role', roles: ALL_ROLES },

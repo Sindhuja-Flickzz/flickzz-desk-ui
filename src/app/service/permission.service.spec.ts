@@ -21,13 +21,19 @@ describe('PermissionService', () => {
     localStorage.setItem('userRole', 'Agent');
 
     expect(service.canAccessPage('ritm')).toBeTrue();
-    expect(service.canAccessPage('settings-page')).toBeFalse();
+    expect(service.canAccessPage('settings-page')).toBeTrue();
   });
 
   it('allows an agent to access the manpower assignment route', () => {
     localStorage.setItem('userRole', 'Agent');
 
     expect(service.canAccessRoute('manpower-assignment')).toBeTrue();
+  });
+
+  it('allows an agent to access the partner collaboration route', () => {
+    localStorage.setItem('userRole', 'Agent');
+
+    expect(service.canAccessRoute('partner-collaboration')).toBeTrue();
   });
 
   it('allows a user-specific override to grant access', () => {
@@ -59,6 +65,7 @@ describe('PermissionService', () => {
 
     expect(sidebar.map(item => item.menuName)).toEqual([
       'ServiceCentral',
+      'Settings',
       'Project Management'
     ]);
   });

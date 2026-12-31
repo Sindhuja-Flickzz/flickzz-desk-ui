@@ -22,7 +22,9 @@ describe('SupportGroupComponent', () => {
       supportGroupService as any,
       agentService as any,
       {} as any,
+      {} as any,
       { queryParamMap: of({ get: () => null }) } as any,
+      { navigate: jasmine.createSpy('navigate') } as any,
       { back: jasmine.createSpy('back') } as any
     );
   });

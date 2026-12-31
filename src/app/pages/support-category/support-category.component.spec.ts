@@ -7,6 +7,7 @@ describe('SupportCategoryComponent', () => {
       new FormBuilder(),
       {} as any,
       {} as any,
+      {} as any,
       { queryParamMap: { subscribe: () => undefined } } as any,
       { back: jasmine.createSpy('back') } as any
     );

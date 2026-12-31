@@ -1,0 +1,162 @@
+<main class="collaboration-page">
+  <header class="page-header">
+    <h1>Partner Collaboration</h1>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Partner collaboration sections">
+    <ng-container *ngIf="selectedRequirement; else previousPageBack">
+      <button type="button" class="save-btn header-back" aria-label="Back to available openings"
+        (click)="backToRequirements()">
+        <mat-icon>chevron_left</mat-icon>
+      </button>
+    </ng-container>
+    <ng-template #previousPageBack>
+      <button type="button" class="save-btn header-back" appPreviousPage aria-label="Go back">
+        <mat-icon>chevron_left</mat-icon>
+      </button>
+    </ng-template>
+    <button type="button" class="tab-btn" role="tab" [attr.aria-selected]="activeTab === 'available'"
+      [class.active]="activeTab === 'available'" (click)="setTab('available')">Available Openings</button>
+    <button type="button" class="tab-btn" role="tab" [attr.aria-selected]="activeTab === 'proposals'"
+      [class.active]="activeTab === 'proposals'" (click)="setTab('proposals')">My Proposals</button>
+  </div>
+
+  <section *ngIf="activeTab === 'available' && !selectedRequirement" class="panel">
+    <h2>Available Openings</h2>
+    <p *ngIf="loadingRequirements" class="state-message">Loading available openings...</p>
+    <p *ngIf="listError" class="error-text" role="alert">{{ listError }}</p>
+    <div class="table-wrapper" *ngIf="requirements.length">
+      <table class="requirements-table">
+        <thead>
+          <tr>
+            <th>Requirement Code</th>
+            <th>Requirement Name</th>
+            <th>Partner Company</th>
+            <th>No. of Positions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let requirement of requirements; trackBy: trackByRequirement" class="clickable-row"
+            tabindex="0" role="button" [attr.aria-label]="'Open ' + requirement.requirementName"
+            (click)="openRequirement(requirement)" (keydown.enter)="openRequirement(requirement)"
+            (keydown.space)="openRequirement(requirement); $event.preventDefault()">
+            <td>{{ requirement.requirementCode }}</td>
+            <td>{{ requirement.requirementName }}</td>
+            <td>{{ requirement.companyName || 'Partner company' }}</td>
+            <td>{{ requirement.numberOfResources }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p *ngIf="!loadingRequirements && !listError && requirements.length === 0" class="empty-state">
+      No available openings found.
+    </p>
+  </section>
+
+  <section *ngIf="activeTab === 'available' && selectedRequirement" class="panel">
+    <div class="detail-heading">
+      <div>
+        <h2>{{ selectedRequirement.requirementName }}</h2>
+        <span>{{ selectedRequirement.requirementCode }}</span>
+      </div>
+    </div>
+
+    <div class="requirement-row">
+      <div class="field">
+        <label>Requirement Name</label>
+        <input type="text" [value]="selectedRequirement.requirementName" readonly>
+      </div>
+      <div class="field">
+        <label>Requirement Code</label>
+        <input type="text" [value]="selectedRequirement.requirementCode" readonly>
+      </div>
+      <div class="field">
+        <label>Partner Company</label>
+        <input type="text" [value]="selectedRequirement.companyName || 'Partner company'" readonly>
+      </div>
+    </div>
+
+    <section class="openings-section">
+      <div class="openings-heading">
+        <h3>Position Details</h3>
+      </div>
+      <div class="table-wrapper">
+        <table class="openings-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Job Designation</th>
+              <th>Required Skills</th>
+              <th>Experience (Years)</th>
+              <th>No. of Positions</th>
+              <th>Resource to Propose</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let opening of selectedRequirement.openings; let i = index; let last = last"
+              [class.last-opening-row]="last">
+              <td>{{ i + 1 }}</td>
+              <td>{{ opening.designation }}</td>
+              <td>
+                <span *ngFor="let skill of opening.skills; let last = last">{{ skill.skillName }}<span *ngIf="!last">, </span></span>
+              </td>
+              <td>{{ opening.yearsOfExperience }}+ Years</td>
+              <td>{{ opening.requiredResourceCount }}</td>
+              <td class="resource-cell">
+                <div class="resource-selector">
+                  <div class="skill-chips" *ngIf="opening.selectedResources.length">
+                    <span class="chip" *ngFor="let resource of opening.selectedResources">
+                      {{ resource.agentName }}
+                      <button type="button" (click)="removeResource(opening, resource.agentId)"
+                        [attr.aria-label]="'Remove ' + resource.agentName">&times;</button>
+                    </span>
+                  </div>
+                  <input type="text" [name]="'resource-' + opening.openingId"
+                    [placeholder]="loadingResources ? 'Loading resources...' : 'Type to find resources'"
+                    [(ngModel)]="opening.searchText" (ngModelChange)="searchResources(opening)"
+                    [disabled]="loadingResources || opening.selectedResources.length >= opening.requiredResourceCount"
+                    autocomplete="off" />
+                  <ul class="suggestions" *ngIf="opening.suggestions.length">
+                    <li *ngFor="let resource of opening.suggestions">
+                      <button type="button" (click)="addResource(opening, resource)">
+                        <strong>{{ resource.agentName }}</strong><span>{{ resource.mailId }}</span>
+                      </button>
+                    </li>
+                  </ul>
+                </div>
+                <small>{{ opening.selectedResources.length }} / {{ opening.requiredResourceCount }} selected</small>
+              </td>
+            </tr>
+            <tr *ngIf="selectedRequirement.openings.length === 0">
+              <td colspan="6" class="empty-row">No position details are available for this requirement.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="opening-summary">
+        <strong>Note</strong>
+        <ul>
+          <li>You can propose no more resources than the number of positions.</li>
+          <li>Please click Validate to check the proposed resources before submitting.</li>
+        </ul>
+      </div>
+
+      <p *ngIf="resourceError" class="error-text" role="alert">{{ resourceError }}</p>
+      <p *ngIf="validationError" class="error-text" role="alert">{{ validationError }}</p>
+      <p *ngIf="validationMessage" class="success-text" role="status">{{ validationMessage }}</p>
+      <footer class="actions">
+        <button type="button" class="secondary-btn" (click)="resetResources()">Reset</button>
+        <button type="button" class="primary-btn" (click)="validate()"
+          [disabled]="validating || loadingResources || !selectedRequirement.openings.length">
+          {{ validating ? 'Validating...' : 'Validate' }}
+        </button>
+      </footer>
+    </section>
+  </section>
+
+  <section *ngIf="activeTab === 'proposals'" class="panel empty-proposals">
+    <h2>My Proposals</h2>
+    <p>No proposals to display yet.</p>
+  </section>
+</main>

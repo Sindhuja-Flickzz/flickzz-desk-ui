@@ -17,7 +17,7 @@ interface RequirementProposalTile {
 export class RequirementProposalsComponent {
   tiles: RequirementProposalTile[] = [
     { title: 'My Openings', route: '/requirement' },
-    { title: 'Partner Openings' },
+    { title: 'Partner Collaboration', route: '/partner-collaboration' },
     { title: 'Incoming Proposals' }
   ];
 

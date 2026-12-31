@@ -4,6 +4,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { AuditService } from './audit.service';
+import { Audit } from './audit.model';
+import { MatNativeDateModule } from '@angular/material/core';
 
 describe('SystemAuditComponent', () => {
   let component: SystemAuditComponent;
@@ -11,7 +13,7 @@ describe('SystemAuditComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [SystemAuditComponent, NoopAnimationsModule],
+      imports: [SystemAuditComponent, NoopAnimationsModule, MatNativeDateModule],
       providers: [provideHttpClient(), provideHttpClientTesting(), AuditService]
     }).compileComponents();
 
@@ -20,11 +22,11 @@ describe('SystemAuditComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should open a draft audit drawer when createNewAudit is called', () => {
-    component.createNewAudit();
+  it('should open the audit drawer when an audit is selected', () => {
+    const audit: Audit = { auditId: 'AUDIT-42', action: 'UPDATE', status: 'SUCCESS' };
+    component.selectAudit(audit);
 
     expect(component.drawerOpen()).toBeTrue();
-    expect(component.selectedAudit()?.auditId).toBe('New Audit Draft');
-    expect(component.isCreating()).toBeTrue();
+    expect(component.selectedAudit()).toBe(audit);
   });
 });
